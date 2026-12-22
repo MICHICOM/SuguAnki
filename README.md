@@ -38,8 +38,7 @@ You can download the latest version for your platform from the **Releases** page
 The Android app communicates directly with **AnkiDroid** installed on your device. No PC is required!
 1. Install **AnkiDroid** on your device from the Google Play Store.
 2. Open AnkiDroid, go to **Settings -> Advanced**, and enable **"AnkiDroid API"** (Enable third-party app integration).
-3. **Note:** Please create at least one Deck in AnkiDroid manually first, as decks cannot be created directly from SuguAnki on Android.
-4. Open the SuguAnki app and grant the requested database access permissions. Your generated cards will be saved directly to your AnkiDroid!
+3. Open the SuguAnki app and grant the requested database access permissions. Your generated cards will be saved directly to your AnkiDroid!
 
 ---
 
@@ -84,8 +83,7 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 Androidアプリは、端末にインストールされている **AnkiDroid** アプリと直接連携して動作します（PCは不要です）。
 1. お使いのAndroid端末に **AnkiDroid** をインストールします。
 2. AnkiDroidを開き、「**設定 -> 高度な設定**」から「**サードパーティアプリからのアクセス (AnkiDroid API を有効にする)**」をオンにします。
-3. **注意:** Android版SuguAnkiからはデッキの新規作成ができない仕様のため、あらかじめAnkiDroid上で登録先のデッキを作成しておいてください。
-4. SuguAnkiを開くとデータベースへのアクセス権限を求められるので「許可」します。これでAIが生成したカード情報が直接AnkiDroidに保存されるようになります！
+3. SuguAnkiを開くとデータベースへのアクセス権限を求められるので「許可」します。これでAIが生成したカード情報が直接AnkiDroidに保存されるようになります！
 
 ---
 

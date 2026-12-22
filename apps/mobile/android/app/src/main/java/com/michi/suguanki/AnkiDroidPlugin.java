@@ -103,16 +103,17 @@ public class AnkiDroidPlugin extends Plugin {
         }
 
         String deckName = call.getString("deckName");
-        if (deckName == null) {
+        if (deckName == null || deckName.trim().isEmpty()) {
             call.reject("deckName is required");
             return;
         }
 
         try {
-            ContentResolver resolver = getContext().getContentResolver();
-            ContentValues values = new ContentValues();
-            values.put("name", deckName);
-            resolver.insert(DECKS_URI, values);
+            // An existing deck counts as success, like AnkiConnect's createDeck
+            if (getOrCreateDeckId(getContext().getContentResolver(), deckName) == -1) {
+                call.reject("Failed to create deck");
+                return;
+            }
             call.resolve();
         } catch (SecurityException se) {
             call.reject("Security Exception: Please ensure 'AnkiDroid API を有効にする' is turned ON in AnkiDroid.");
@@ -140,16 +141,7 @@ public class AnkiDroidPlugin extends Plugin {
             ContentResolver resolver = getContext().getContentResolver();
             
             // 1. Get or Create Deck
-            long deckId = getDeckId(resolver, deckName);
-            if (deckId == -1) {
-                ContentValues values = new ContentValues();
-                values.put("name", deckName);
-                Uri newDeckUri = resolver.insert(DECKS_URI, values);
-                if (newDeckUri != null) {
-                    deckId = Long.parseLong(newDeckUri.getLastPathSegment());
-                }
-            }
-
+            long deckId = getOrCreateDeckId(resolver, deckName);
             if (deckId == -1) {
                 call.reject("Failed to get or create deck ID");
                 return;
@@ -218,6 +210,17 @@ public class AnkiDroidPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Failed to add note: " + e.getMessage());
         }
+    }
+
+    private long getOrCreateDeckId(ContentResolver resolver, String deckName) {
+        long deckId = getDeckId(resolver, deckName);
+        if (deckId != -1) return deckId;
+
+        ContentValues values = new ContentValues();
+        // Column name defined by AnkiDroid's API (FlashCardsContract.Deck.DECK_NAME)
+        values.put("deck_name", deckName);
+        Uri newDeckUri = resolver.insert(DECKS_URI, values);
+        return newDeckUri != null ? Long.parseLong(newDeckUri.getLastPathSegment()) : -1;
     }
 
     private long getDeckId(ContentResolver resolver, String deckName) {
