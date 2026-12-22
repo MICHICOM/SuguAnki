@@ -15,7 +15,7 @@
     "express": "^4.19.2"
   },
   "devDependencies": {
-    "electron": "43.0.0",
+    "electron": "43.10.1",
     "electron-builder": "^26.15.3"
   },
   "build": {
@@ -30,7 +30,7 @@
       "output": "dist"
     },
     "win": {
-      "icon": "build/icon.png",
+      "icon": "assets/icon.png",
       "target": [
         "nsis",
         "zip"

@@ -4,6 +4,32 @@ const { fork } = require('child_process');
 const { autoUpdater } = require('electron-updater');
 const log = require('electron-log');
 
+// ダイアログの文言
+const messages = {
+  ja: {
+    updateTitle: 'アップデート準備完了',
+    updateMessage: '新しいバージョンのダウンロードが完了しました。再起動してインストールしますか？',
+    updateRestart: '再起動する',
+    updateLater: '後で',
+    startErrorTitle: 'SuguAnki を起動できませんでした',
+    portInUse: 'ポート3000が他のアプリで使用されています。該当アプリを終了してから再度起動してください。'
+  },
+  en: {
+    updateTitle: 'Update Ready',
+    updateMessage: 'The new version has been downloaded. Restart now to install it?',
+    updateRestart: 'Restart',
+    updateLater: 'Later',
+    startErrorTitle: 'SuguAnki could not start',
+    portInUse: 'Port 3000 is being used by another app. Please close that app and start SuguAnki again.'
+  }
+};
+// 画面が読み込まれるまではOSの言語、読み込み後はアプリの言語設定に従う
+let appLang = null;
+function t(key) {
+  const lang = appLang || (app.getLocale().startsWith('ja') ? 'ja' : 'en');
+  return messages[lang][key];
+}
+
 // Setup auto updater logger
 autoUpdater.logger = log;
 autoUpdater.logger.transports.file.level = 'info';
@@ -13,12 +39,13 @@ autoUpdater.on('error', (err) => {
   log.error('AutoUpdater Error: ', err);
 });
 
-autoUpdater.on('update-downloaded', (info) => {
+autoUpdater.on('update-downloaded', async () => {
+  if (mainWindow) appLang = (await readUiSettings()).lang;
   dialog.showMessageBox({
     type: 'info',
-    title: 'アップデート準備完了',
-    message: '新しいバージョンのダウンロードが完了しました。再起動してインストールしますか？',
-    buttons: ['再起動する', '後で']
+    title: t('updateTitle'),
+    message: t('updateMessage'),
+    buttons: [t('updateRestart'), t('updateLater')]
   }).then((result) => {
     if (result.response === 0) {
       autoUpdater.quitAndInstall();
@@ -94,9 +121,9 @@ function createWindow() {
       clearTimeout(fallbackTimer);
       log.error('バックエンドサーバーの起動に失敗しました:', msg.message);
       const detail = msg.code === 'EADDRINUSE'
-        ? 'ポート3000が他のアプリで使用されています。該当アプリを終了してから再度起動してください。'
+        ? t('portInUse')
         : msg.message;
-      dialog.showErrorBox('SuguAnki を起動できませんでした', detail);
+      dialog.showErrorBox(t('startErrorTitle'), detail);
       app.quit();
     }
   });
@@ -157,12 +184,45 @@ function migrateFromAnkiLLM() {
   }
 }
 
+// 画面側の設定 (localStorage) を読み取る
+async function readUiSettings() {
+  try {
+    return await mainWindow.webContents.executeJavaScript(`({
+      lang: localStorage.getItem('suguanki_app_lang') || 'ja',
+      allowPrerelease: localStorage.getItem('suguanki_allow_prerelease') === 'true'
+    })`);
+  } catch (err) {
+    log.error('画面側の設定を読み取れませんでした。', err);
+    return { lang: null, allowPrerelease: false };
+  }
+}
+
+async function checkForUpdates() {
+  const settings = await readUiSettings();
+  autoUpdater.allowPrerelease = settings.allowPrerelease;
+  autoUpdater.checkForUpdatesAndNotify();
+}
+
+// 二重起動された場合は、新しく起動せずに既存のウィンドウを前面に出す
+const isFirstInstance = app.requestSingleInstanceLock();
+if (!isFirstInstance) {
+  app.quit();
+}
+
+app.on('second-instance', () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+});
+
 app.whenReady().then(() => {
+  if (!isFirstInstance) return;
   migrateFromAnkiLLM();
   createWindow();
 
+  // 設定は画面の読み込み後でないと読めないため、最初の読み込みを待ってから更新を確認する
   if (app.isPackaged) {
-    autoUpdater.checkForUpdatesAndNotify();
+    mainWindow.webContents.once('did-finish-load', checkForUpdates);
   }
 
   app.on('activate', () => {
