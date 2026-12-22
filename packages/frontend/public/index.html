@@ -23,7 +23,7 @@
           <select id="deck-select" class="app-lang-select" style="max-width: 140px; text-overflow: ellipsis; padding: 0.2rem 0.4rem; background: transparent; border: none; font-size: 0.8rem;" title="Target Deck">
             <option value="" disabled selected data-i18n="loading">ロード中...</option>
           </select>
-          <button id="new-deck-btn" class="btn btn-icon-only" title="新しいデッキを作成" style="width: 24px; height: 24px; padding: 2px; border: none; background: rgba(255,255,255,0.1);">
+          <button id="new-deck-btn" class="btn btn-icon-only" title="新しいデッキを作成" data-i18n-title="new_deck_btn_title" style="width: 24px; height: 24px; padding: 2px; border: none; background: rgba(255,255,255,0.1);">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           </button>
         </div>
@@ -99,7 +99,7 @@
 
     <main class="app-grid">
       <!-- Left Column Wrapper -->
-      <div style="display: flex; flex-direction: column; gap: 1rem; width: 100%; min-width: 0;">
+      <div class="preview-column">
         <!-- GitHub Sponsors Banner -->
         <div class="ad-container" style="margin-bottom: 0;">
           <a href="https://github.com/sponsors/MICHICOM" class="ad-link sponsor-theme" target="_blank" title="GitHub Sponsors">
@@ -169,11 +169,11 @@
                 <div class="form-row">
                   <div class="field-item col">
                     <span class="field-name" data-i18n="field_pos">品詞 (Part of Speech)</span>
-                    <input type="text" id="field-pos" placeholder="例: Noun, Verb">
+                    <input type="text" id="field-pos" placeholder="例: Noun, Verb" data-i18n-placeholder="pos_placeholder">
                   </div>
                   <div class="field-item col">
                     <span class="field-name" data-i18n="field_article">冠詞 (Article)</span>
-                    <input type="text" id="field-article" placeholder="例: das, la, el">
+                    <input type="text" id="field-article" placeholder="例: das, la, el" data-i18n-placeholder="article_placeholder">
                   </div>
                   <div class="field-item col">
                     <span class="field-name" data-i18n="field_gender">性別 (Gender)</span>
@@ -231,15 +231,13 @@
         </section>
       </div>
 
-      <!-- Right Panel: Input and configuration -->
-      <section class="panel control-panel">
-
-
+      <!-- Right Column: Input -->
+      <section class="panel input-panel">
         <div class="panel-section">
           <form id="vocab-form" onsubmit="return false;">
             <div class="form-group">
               <label for="word-input" data-i18n="word_label">単語を入力</label>
-              <input type="text" id="word-input" placeholder="例: ephemeral, Haus, éphémère" autocomplete="off" required>
+              <input type="text" id="word-input" placeholder="例: ephemeral, Haus, éphémère" data-i18n-placeholder="word_placeholder" autocomplete="off" required>
             </div>
             <button type="submit" id="generate-btn" class="btn btn-primary btn-block">
               <span class="btn-text" data-i18n="generate_btn">カードを作る</span>
@@ -247,7 +245,10 @@
             </button>
           </form>
         </div>
+      </section>
 
+      <!-- Right Column: History -->
+      <section class="panel recent-panel">
         <div class="panel-section recent-section">
           <h3 data-i18n="recent_title">最近追加した単語</h3>
           <div id="recent-list" class="recent-list">
@@ -263,7 +264,7 @@
     <div class="modal-content">
       <h3 data-i18n="new_deck_title">新しいデッキの作成</h3>
       <p data-i18n="new_deck_desc">作成するデッキ名を入力してください（ネストする階層は "English::Vocab" のようにコロン2つで区切って指定できます）。</p>
-      <input type="text" id="new-deck-input" placeholder="例: English::LLM_Vocab">
+      <input type="text" id="new-deck-input" placeholder="例: English::LLM_Vocab" data-i18n-placeholder="new_deck_placeholder">
       <div class="modal-buttons">
         <button id="modal-cancel-btn" class="btn btn-secondary" data-i18n="cancel">キャンセル</button>
         <button id="modal-create-btn" class="btn btn-primary" data-i18n="create">作成</button>
@@ -420,6 +421,7 @@
     <span class="toast-message">メッセージ</span>
   </div>
   <script src="purify.min.js"></script>
+  <script src="gemini.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
