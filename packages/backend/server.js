@@ -17,6 +17,16 @@ app.use((req, res, next) => {
   next();
 });
 
+// Reject requests whose Host header is not this machine (protects against DNS rebinding,
+// where a malicious site resolves its own domain to 127.0.0.1 to reach this server)
+const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+app.use((req, res, next) => {
+  if (!ALLOWED_HOSTS.has(req.headers.host)) {
+    return res.status(403).json({ error: 'Forbidden host' });
+  }
+  next();
+});
+
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../frontend/public')));
 
@@ -93,7 +103,8 @@ app.post('/api/config', (req, res) => {
 
     // Replace or append GEMINI_API_KEY
     if (envContent.includes('GEMINI_API_KEY=')) {
-      envContent = envContent.replace(/GEMINI_API_KEY=.*/, `GEMINI_API_KEY=${sanitizedKey}`);
+      // Use a replacer function so "$" sequences in the key are not treated as patterns
+      envContent = envContent.replace(/GEMINI_API_KEY=.*/, () => `GEMINI_API_KEY=${sanitizedKey}`);
     } else {
       envContent += `\nGEMINI_API_KEY=${sanitizedKey}\n`;
     }
@@ -142,8 +153,18 @@ app.post('/api/anki/create-deck', async (req, res) => {
 });
 
 // 5. Generate Vocabulary Details with Gemini
+// Available models (see https://ai.google.dev/gemini-api/docs/models)
+const VALID_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+// Model IDs used by older app versions that are deprecated on the Gemini API
+const LEGACY_MODEL_MAP = {
+  'gemini-3.1-flash-lite': 'gemini-3.5-flash-lite',
+  'gemini-2.5-flash': 'gemini-3.5-flash-lite',
+  'gemini-3.5-flash': 'gemini-3.8-flash',
+};
+
 app.post('/api/generate', async (req, res) => {
-  const { word, sourceLang = 'English', targetLang = 'Japanese', model = 'gemini-2.5-flash', customFieldsList = [] } = req.body;
+  const { word, sourceLang = 'English', targetLang = 'Japanese', model = DEFAULT_MODEL, customFieldsList = [] } = req.body;
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey) {
@@ -152,31 +173,34 @@ app.post('/api/generate', async (req, res) => {
   if (typeof word !== 'string' || !word || word.trim() === '') {
     return res.status(400).json({ error: 'Word is required and must be a string.' });
   }
-  if (!Array.isArray(customFieldsList)) {
-    return res.status(400).json({ error: 'customFieldsList must be an array.' });
+  if (!Array.isArray(customFieldsList) || !customFieldsList.every(f => typeof f === 'string')) {
+    return res.status(400).json({ error: 'customFieldsList must be an array of strings.' });
   }
 
-  // Ensure model is valid (prevent injection)
-  const validModels = ['gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash'];
-  const selectedModel = validModels.includes(model) ? model : 'gemini-3.1-flash-lite';
+  // Ensure model is valid (prevent injection). Retired model IDs are mapped to their replacements.
+  const requestedModel = LEGACY_MODEL_MAP[model] || model;
+  const selectedModel = VALID_MODELS.includes(requestedModel) ? requestedModel : DEFAULT_MODEL;
 
-  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${apiKey}`;
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent`;
 
-  let prompt = `Analyze the vocabulary word, phrase, or idiom: "${word.trim()}" in ${sourceLang}.
-You must return the dictionary base form (原型) of the expression in ${sourceLang} (if it's an idiom or phrasal verb, return its standard base form, e.g., 'kick the bucket', 'look forward to'), its part of speech (品詞) in ${sourceLang} (e.g., Idiom, Phrasal Verb, Noun, Verb, etc.), its pronunciation (発音記号) in IPA format, its meaning in ${targetLang}, the core image/essence (コアイメージ) of the expression in ${targetLang} (keep it concise and clear), the etymology/word origin (語源) of the expression in ${targetLang} (explain prefixes, roots, or origin briefly. If it is a compound word (合成語), explicitly state so and briefly explain its parts. If not applicable or unknown, explicitly state "不明" (Unknown) and provide a very brief explanation. Do not output a single character or empty parentheses), and a helpful example sentence in ${sourceLang} with its translation in ${targetLang}. If the expression has conjugations, declensions, or plural forms, provide an HTML table showing them.`;
+  // "Auto-detect" is a UI value, not a language name: describe it for the prompt
+  const promptSourceLang = sourceLang === 'Auto-detect' ? 'its original language (detect it automatically)' : sourceLang;
+
+  let prompt = `Analyze the vocabulary word, phrase, or idiom: "${word.trim()}" in ${promptSourceLang}.
+You must return the dictionary base form (原型) of the expression in ${promptSourceLang} (if it's an idiom or phrasal verb, return its standard base form, e.g., 'kick the bucket', 'look forward to'), its part of speech (品詞) in ${promptSourceLang} (e.g., Idiom, Phrasal Verb, Noun, Verb, etc.), its pronunciation (発音記号) in IPA format, its meaning in ${targetLang}, the core image/essence (コアイメージ) of the expression in ${targetLang} (keep it concise and clear), the etymology/word origin (語源) of the expression in ${targetLang} (explain prefixes, roots, or origin briefly. If it is a compound word (合成語), explicitly state so and briefly explain its parts. If not applicable or unknown, explicitly state "不明" (Unknown) and provide a very brief explanation. Do not output a single character or empty parentheses), and a helpful example sentence in ${promptSourceLang} with its translation in ${targetLang}. If the expression has conjugations, declensions, or plural forms, provide an HTML table showing them.`;
 
   const properties = {
     baseForm: {
       type: "STRING",
-      description: `The dictionary base form (原型) of the expression in ${sourceLang}. If it is an idiom or phrase, return its base form. Use standard capitalization rules of ${sourceLang} (e.g. in German, nouns MUST start with a capital letter like 'Haus', verbs lowercase like 'gehen'; in other languages like English, lowercase). Do NOT include the article in this field.`
+      description: `The dictionary base form (原型) of the expression in ${promptSourceLang}. If it is an idiom or phrase, return its base form. Use standard capitalization rules of ${promptSourceLang} (e.g. in German, nouns MUST start with a capital letter like 'Haus', verbs lowercase like 'gehen'; in other languages like English, lowercase). Do NOT include the article in this field.`
     },
     partOfSpeech: {
       type: "STRING",
-      description: `The part of speech (品詞) of the word in ${sourceLang} (e.g., if ${sourceLang} is German, use Substantiv, Verb, etc.).`
+      description: `The part of speech (品詞) of the word in ${promptSourceLang} (e.g., if ${promptSourceLang} is German, use Substantiv, Verb, etc.).`
     },
     pronunciation: {
       type: "STRING",
-      description: `The standard IPA pronunciation (発音記号) of the word in ${sourceLang}.`
+      description: `The standard IPA pronunciation (発音記号) of the word in ${promptSourceLang}.`
     },
     gender: {
       type: "STRING",
@@ -184,7 +208,7 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
     },
     article: {
       type: "STRING",
-      description: `The default singular definite article commonly learned with this word in ${sourceLang} (e.g., 'der', 'die', 'das' for German; 'le', 'la' for French; 'el', 'la' for Spanish). Leave empty if not applicable or not a noun.`
+      description: `The default singular definite article commonly learned with this word in ${promptSourceLang} (e.g., 'der', 'die', 'das' for German; 'le', 'la' for French; 'el', 'la' for Spanish). Leave empty if not applicable or not a noun.`
     },
     meaning: {
       type: "STRING",
@@ -207,7 +231,7 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
       properties: {
         original: {
           type: "STRING",
-          description: `A natural example sentence in the source language (${sourceLang}) demonstrating the word's usage.`
+          description: `A natural example sentence in the source language (${promptSourceLang}) demonstrating the word's usage.`
         },
         translation: {
           type: "STRING",
@@ -229,7 +253,7 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
         type: "OBJECT",
         properties: {
           fieldName: { type: "STRING", description: "Name of the requested custom field" },
-          value: { type: "STRING", description: `The value for the requested custom field in ${sourceLang} or ${targetLang} as appropriate. Leave as empty string "" if not applicable.` }
+          value: { type: "STRING", description: `The value for the requested custom field in ${promptSourceLang} or ${targetLang} as appropriate. Leave as empty string "" if not applicable.` }
         },
         required: ["fieldName", "value"]
       }
@@ -260,24 +284,42 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
       },
       body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
       const errText = await response.text();
-      throw new Error(`Gemini API returned HTTP ${response.status}: ${errText}`);
+      let detail = errText;
+      try {
+        const errJson = JSON.parse(errText);
+        if (errJson.error && errJson.error.message) detail = errJson.error.message;
+      } catch (e) { /* not JSON: keep raw text */ }
+      throw new Error(`Gemini API returned HTTP ${response.status}: ${detail}`);
     }
 
     const data = await response.json();
-    
-    if (!data.candidates || data.candidates.length === 0 || !data.candidates[0].content || !data.candidates[0].content.parts || data.candidates[0].content.parts.length === 0) {
-      throw new Error('Invalid response structure from Gemini API');
+    const candidate = data.candidates && data.candidates[0];
+    if (!candidate) {
+      const blockReason = data.promptFeedback && data.promptFeedback.blockReason;
+      throw new Error(blockReason ? `Gemini blocked the request (${blockReason})` : 'Invalid response structure from Gemini API');
     }
 
-    const textResponse = data.candidates[0].content.parts[0].text;
-    const parsedData = JSON.parse(textResponse);
-    
+    // Skip thought parts and join every text part
+    const parts = (candidate.content && candidate.content.parts) || [];
+    const textResponse = parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
+    if (!textResponse) {
+      throw new Error(`Gemini returned no content (finishReason: ${candidate.finishReason || 'unknown'})`);
+    }
+
+    let parsedData;
+    try {
+      parsedData = JSON.parse(textResponse);
+    } catch (e) {
+      throw new Error(`Failed to parse Gemini response as JSON (finishReason: ${candidate.finishReason || 'unknown'})`);
+    }
+
     res.json(parsedData);
   } catch (error) {
     console.error('Gemini API Error:', error.message);
@@ -331,6 +373,14 @@ app.post('/api/anki/proxy', async (req, res) => {
 });
 
 // Start the server
-app.listen(PORT, '127.0.0.1', () => {
+const server = app.listen(PORT, '127.0.0.1', () => {
   console.log(`Server is running at http://127.0.0.1:${PORT}`);
+  // Notify the Electron parent process (if any) that the server is ready
+  if (process.send) process.send({ type: 'ready', port: Number(PORT) });
+});
+
+server.on('error', (err) => {
+  console.error('Failed to start server:', err.message);
+  if (process.send) process.send({ type: 'error', code: err.code, message: err.message });
+  process.exit(1);
 });
