@@ -1718,7 +1718,7 @@ You must return the dictionary base form (原型) of the expression in ${promptS
   }
 
   // --- Android Auto Updater ---
-  const CURRENT_APP_VERSION = "v1.0.5"; // Update this when releasing a new version
+  const CURRENT_APP_VERSION = "v1.0.6"; // Update this when releasing a new version
   
   async function checkForAndroidUpdate() {
     if (!isAndroidApp) return;
