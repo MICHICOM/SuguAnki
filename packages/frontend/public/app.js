@@ -36,9 +36,8 @@ const translations = {
     app_lang_label: "システム言語",
     model_label: "AIモデル",
     get_api_key: "APIキーの取得はこちらから (Get API Key)",
-    model_31_lite: "Gemini 3.1 Flash Lite (推奨・1日500回)",
-    model_25_flash: "Gemini 2.5 Flash (1日20回)",
-    model_35_flash: "Gemini 3.5 Flash (最新・1日20回)",
+    model_35_lite: "Gemini 3.5 Flash-Lite (推奨・1日500回)",
+    model_38_flash: "Gemini 3.8 Flash (最新・高精度・1日20回)",
     settings: "デッキ設定",
     settings_title: "アプリ設定",
     licenses_btn: "クレジットとライセンス",
@@ -102,6 +101,8 @@ const translations = {
     toast_select_deck: "登録先デッキを選択してください。",
     toast_add_success: "Ankiデッキ \"{name}\" に登録しました！",
     toast_add_error: "登録エラー: ",
+    toast_anki_error: "Anki接続エラー: ",
+    toast_quota_exceeded: "Gemini APIの利用上限に達しました。時間をおくか、設定で別のモデルに切り替えてください。",
     update_available: "新しいアップデート（{latest}）が利用可能です。\nダウンロードしてインストールしますか？\n(現在のバージョン: {current})",
     update_downloading: "アップデートのダウンロードを開始します...",
     update_ready: "ダウンロード完了。インストールを開始します...",
@@ -122,9 +123,8 @@ const translations = {
     app_lang_label: "System Language",
     model_label: "AI Model",
     get_api_key: "Get API Key Here",
-    model_31_lite: "Gemini 3.1 Flash Lite (Recommended, 500/day)",
-    model_25_flash: "Gemini 2.5 Flash (20/day)",
-    model_35_flash: "Gemini 3.5 Flash (Latest, 20/day)",
+    model_35_lite: "Gemini 3.5 Flash-Lite (Recommended, 500/day)",
+    model_38_flash: "Gemini 3.8 Flash (Latest, higher quality, 20/day)",
     settings: "Deck Settings",
     settings_title: "App Settings",
     licenses_btn: "Credits & Licenses",
@@ -188,6 +188,8 @@ const translations = {
     toast_select_deck: "Please select a target deck.",
     toast_add_success: "Registered to Anki deck \"{name}\"!",
     toast_add_error: "Registration error: ",
+    toast_anki_error: "Anki connection error: ",
+    toast_quota_exceeded: "Gemini API quota exceeded. Please wait or switch to another model in Settings.",
     update_available: "A new update ({latest}) is available.\nWould you like to download and install it?\n(Current version: {current})",
     update_downloading: "Downloading update...",
     update_ready: "Download complete. Starting installation...",
@@ -222,7 +224,31 @@ const cardSubtitles = {
   Arabic: { meaning: "المعنى", coreImage: "الصورة الأساسية", etymology: "أصل الكلمة", example: "مثال", inflectionTable: "جدول التصريف" }
 };
 
+// Carry over settings saved by AnkiLLM (v1.0.2 and earlier used the "anki_llm_" prefix)
+// so users moving from AnkiLLM don't have to set everything up again.
+function migrateLegacyStorageKeys() {
+  const OLD_PREFIX = 'anki_llm_';
+  const NEW_PREFIX = 'suguanki_';
+  try {
+    const oldKeys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(OLD_PREFIX)) oldKeys.push(key);
+    }
+    oldKeys.forEach(oldKey => {
+      const newKey = NEW_PREFIX + oldKey.slice(OLD_PREFIX.length);
+      if (localStorage.getItem(newKey) === null) {
+        localStorage.setItem(newKey, localStorage.getItem(oldKey));
+      }
+    });
+  } catch (e) {
+    console.warn('Failed to migrate legacy settings:', e);
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  migrateLegacyStorageKeys();
+
   // Application State
   const state = {
     ankiConnected: false,
@@ -260,7 +286,8 @@ document.addEventListener('DOMContentLoaded', () => {
   
   const previewPlaceholder = document.getElementById('preview-placeholder');
   const previewContent = document.getElementById('preview-content');
-  const tabButtons = document.querySelectorAll('.tab-btn');
+  // Preview tabs only (settings tabs share the .tab-btn class but are handled separately)
+  const tabButtons = document.querySelectorAll('.tab-btn:not(.settings-tab-btn)');
   const previewContainers = document.querySelectorAll('.anki-preview-container');
   
   const previewFrontWord = document.getElementById('preview-front-word');
@@ -305,25 +332,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // Toast Element
   const toast = document.getElementById('toast');
   const toastMessage = toast.querySelector('.toast-message');
+  let toastTimeout;
+  let statusCheckPromise = null;
 
   // Initialize Language
   applyLanguage(state.appLang);
-
-  // Initialize Status checks with a short delay for Capacitor
-  if (isAndroidApp) {
-    setTimeout(checkSystemStatus, 500);
-  } else {
-    checkSystemStatus();
-  }
-
-  // Re-check Anki connection when window gains or loses focus if disconnected
-  const handleWindowFocusBlur = () => {
-    if (!state.ankiConnected) {
-      checkSystemStatus();
-    }
-  };
-  window.addEventListener('focus', handleWindowFocusBlur);
-  window.addEventListener('blur', handleWindowFocusBlur);
 
   renderRecentCards();
 
@@ -336,7 +349,17 @@ document.addEventListener('DOMContentLoaded', () => {
   if (savedTargetLang && Array.from(targetLangSelect.options).some(o => o.value === savedTargetLang)) {
     targetLangSelect.value = savedTargetLang;
   }
-  const savedModel = localStorage.getItem('suguanki_model');
+  // Map retired model IDs saved by older versions to their current replacements
+  const legacyModelMap = {
+    'gemini-3.1-flash-lite': 'gemini-3.5-flash-lite',
+    'gemini-2.5-flash': 'gemini-3.5-flash-lite',
+    'gemini-3.5-flash': 'gemini-3.8-flash'
+  };
+  let savedModel = localStorage.getItem('suguanki_model');
+  if (savedModel && legacyModelMap[savedModel]) {
+    savedModel = legacyModelMap[savedModel];
+    localStorage.setItem('suguanki_model', savedModel);
+  }
   if (savedModel && Array.from(modelSelect.options).some(o => o.value === savedModel)) {
     modelSelect.value = savedModel;
   }
@@ -357,7 +380,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   document.documentElement.setAttribute('data-theme', savedAppTheme);
 
-  const savedCardTheme = localStorage.getItem('suguanki_card_theme') || 'default';
+  // Must match the fallback in getCardCss() so the setting shows the theme actually used
+  const savedCardTheme = localStorage.getItem('suguanki_card_theme') || 'modern-dark';
   if (cardThemeSelect && Array.from(cardThemeSelect.options).some(o => o.value === savedCardTheme)) {
     cardThemeSelect.value = savedCardTheme;
   }
@@ -367,14 +391,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const theme = appThemeSelect.value;
       localStorage.setItem('suguanki_app_theme', theme);
       document.documentElement.setAttribute('data-theme', theme);
-      updateThemePreviews();
     });
   }
 
   if (cardThemeSelect) {
     cardThemeSelect.addEventListener('change', () => {
       localStorage.setItem('suguanki_card_theme', cardThemeSelect.value);
-      updateThemePreviews();
       if (state.currentData) {
         updatePreview(state.currentData);
       }
@@ -471,6 +493,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (swapLangBtn) {
     swapLangBtn.addEventListener('click', () => {
       const temp = sourceLangSelect.value;
+      // "Auto-detect" exists only as a source language, so it cannot be swapped into the target
+      if (!Array.from(targetLangSelect.options).some(o => o.value === temp)) return;
       sourceLangSelect.value = targetLangSelect.value;
       targetLangSelect.value = temp;
       localStorage.setItem('suguanki_source_lang', sourceLangSelect.value);
@@ -610,8 +634,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Check Configuration & Anki Connection
-  async function checkSystemStatus() {
+  // Check Configuration & Anki Connection.
+  // Concurrent calls share one check; background checks (silent) don't show error toasts.
+  function checkSystemStatus({ silent = false } = {}) {
+    if (!statusCheckPromise) {
+      statusCheckPromise = runSystemStatusCheck(silent).finally(() => { statusCheckPromise = null; });
+    }
+    return statusCheckPromise;
+  }
+
+  async function runSystemStatusCheck(silent) {
     try {
       // 1. Check Gemini config
       if (isAndroidApp) {
@@ -655,9 +687,12 @@ document.addEventListener('DOMContentLoaded', () => {
       populateDecks(state.decks);
     } catch (error) {
       console.error('Status check failed:', error);
+      state.ankiConnected = false;
       updateAnkiStatusUI(false, error.message);
       disableAnkiControls();
-      showToast("Anki接続エラー: " + error.message, 'error');
+      if (!silent) {
+        showToast(translations[state.appLang].toast_anki_error + error.message, 'error');
+      }
     }
   }
 
@@ -771,8 +806,10 @@ document.addEventListener('DOMContentLoaded', () => {
       await callAnkiConnect('createDeck', { deck: deckName });
       showToast(translations[state.appLang].toast_deck_created.replace('{name}', deckName), 'success');
       
-      // Refresh decks list
-      state.decks.push(deckName);
+      // Refresh decks list (createDeck also succeeds for an existing deck)
+      if (!state.decks.includes(deckName)) {
+        state.decks.push(deckName);
+      }
       populateDecks(state.decks);
       deckSelect.value = deckName;
       localStorage.setItem('suguanki_selected_deck', deckName);
@@ -867,6 +904,8 @@ document.addEventListener('DOMContentLoaded', () => {
     cfLangSelect.addEventListener('change', () => {
       loadCustomFieldsForLang(cfLangSelect.value);
     });
+    // Show the saved fields for the initially selected language
+    loadCustomFieldsForLang(cfLangSelect.value);
   }
 
   if (saveCfBtn) {
@@ -938,20 +977,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const apiKey = localStorage.getItem('suguanki_gemini_api_key');
         if (!apiKey) throw new Error("API Key is missing from localStorage");
         
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        let prompt = `Analyze the vocabulary word, phrase, or idiom: "${word}" in ${sourceLang}.
-You must return the dictionary base form (原型) of the expression in ${sourceLang} (if it's an idiom or phrasal verb, return its standard base form, e.g., 'kick the bucket', 'look forward to'), its part of speech (品詞) in ${sourceLang} (e.g., Idiom, Phrasal Verb, Noun, Verb, etc.), its pronunciation (発音記号) in IPA format, its meaning in ${targetLang}, the core image/essence (コアイメージ) of the expression in ${targetLang} (keep it concise and clear), the etymology/word origin (語源) of the expression in ${targetLang} (explain prefixes, roots, or origin briefly. If it is a compound word (合成語), explicitly state so and briefly explain its parts. If not applicable or unknown, explicitly state "不明" (Unknown) and provide a very brief explanation. Do not output a single character or empty parentheses), and a helpful example sentence in ${sourceLang} with its translation in ${targetLang}.`;
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        // "Auto-detect" is a UI value, not a language name: describe it for the prompt
+        const promptSourceLang = sourceLang === 'Auto-detect' ? 'its original language (detect it automatically)' : sourceLang;
+        let prompt = `Analyze the vocabulary word, phrase, or idiom: "${word}" in ${promptSourceLang}.
+You must return the dictionary base form (原型) of the expression in ${promptSourceLang} (if it's an idiom or phrasal verb, return its standard base form, e.g., 'kick the bucket', 'look forward to'), its part of speech (品詞) in ${promptSourceLang} (e.g., Idiom, Phrasal Verb, Noun, Verb, etc.), its pronunciation (発音記号) in IPA format, its meaning in ${targetLang}, the core image/essence (コアイメージ) of the expression in ${targetLang} (keep it concise and clear), the etymology/word origin (語源) of the expression in ${targetLang} (explain prefixes, roots, or origin briefly. If it is a compound word (合成語), explicitly state so and briefly explain its parts. If not applicable or unknown, explicitly state "不明" (Unknown) and provide a very brief explanation. Do not output a single character or empty parentheses), and a helpful example sentence in ${promptSourceLang} with its translation in ${targetLang}. If the expression has conjugations, declensions, or plural forms, provide an HTML table showing them.`;
 
         const properties = {
           baseForm: { type: "STRING" },
-          partOfSpeech: { type: "STRING", description: `The part of speech in ${sourceLang} (e.g., if German, use Substantiv).` },
+          partOfSpeech: { type: "STRING", description: `The part of speech in ${promptSourceLang} (e.g., if German, use Substantiv).` },
           pronunciation: { type: "STRING" },
           gender: { type: "STRING" },
           article: { type: "STRING" },
           meaning: { type: "STRING" },
           coreImage: { type: "STRING" },
           etymology: { type: "STRING" },
-          inflectionTable: { type: "STRING" },
+          inflectionTable: { type: "STRING", description: "A simple HTML table of conjugations, declensions, or plural forms if applicable. Otherwise an empty string." },
           exampleSentence: {
             type: "OBJECT",
             properties: { original: { type: "STRING" }, translation: { type: "STRING" } },
@@ -991,22 +1032,22 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
 
         const response = await fetch(geminiUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify(payload),
         });
 
         if (!response.ok) {
           const errText = await response.text();
-          throw new Error(`Gemini API returned HTTP ${response.status}: ${errText}`);
+          let detail = errText;
+          try {
+            const errJson = JSON.parse(errText);
+            if (errJson.error && errJson.error.message) detail = errJson.error.message;
+          } catch (e) { /* not JSON: keep raw text */ }
+          throw new Error(`Gemini API returned HTTP ${response.status}: ${detail}`);
         }
 
         const resData = await response.json();
-        if (!resData.candidates || resData.candidates.length === 0 || !resData.candidates[0].content || !resData.candidates[0].content.parts || resData.candidates[0].content.parts.length === 0) {
-          throw new Error('Invalid response structure from Gemini API');
-        }
-
-        const textResponse = resData.candidates[0].content.parts[0].text;
-        parsedData = JSON.parse(textResponse);
+        parsedData = extractGeminiJson(resData);
       } else {
         // Windows: Use local backend proxy
         const payload = {
@@ -1033,6 +1074,10 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
         parsedData = await response.json();
       }
 
+      if (!parsedData || typeof parsedData !== 'object' || !parsedData.exampleSentence) {
+        throw new Error('Gemini returned an incomplete result. Please try again.');
+      }
+
       state.currentData = parsedData;
       showToast(translations[state.appLang].toast_gen_complete, 'success');
 
@@ -1043,13 +1088,38 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
       previewPlaceholder.classList.add('hide');
       previewContent.classList.remove('hide');
     } catch (error) {
-      showToast(error.message, 'error');
+      let message = error.message;
+      if (/HTTP 429/.test(message)) {
+        // Free tier quota exceeded: suggest waiting or switching models
+        message = translations[state.appLang].toast_quota_exceeded + '\n' + message;
+      }
+      showToast(message, 'error');
     } finally {
       generateBtn.disabled = false;
       generateBtnText.textContent = translations[state.appLang].generate_btn;
       generateSpinner.classList.add('hide');
     }
   });
+
+  // Extract the JSON object from a Gemini generateContent response
+  function extractGeminiJson(resData) {
+    const candidate = resData && resData.candidates && resData.candidates[0];
+    if (!candidate) {
+      const blockReason = resData && resData.promptFeedback && resData.promptFeedback.blockReason;
+      throw new Error(blockReason ? `Gemini blocked the request (${blockReason})` : 'Invalid response structure from Gemini API');
+    }
+    const parts = (candidate.content && candidate.content.parts) || [];
+    // Skip thought parts and join every text part
+    const text = parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
+    if (!text) {
+      throw new Error(`Gemini returned no content (finishReason: ${candidate.finishReason || 'unknown'})`);
+    }
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      throw new Error(`Failed to parse Gemini response as JSON (finishReason: ${candidate.finishReason || 'unknown'})`);
+    }
+  }
 
   // Populate Input Fields
   function populateFieldsEditor(data) {
@@ -1147,8 +1217,10 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
       let targetModel = 'SuguAnki Basic';
       let targetFields = { front: 'Front', back: 'Back' };
 
-      const models = await callAnkiConnect('modelNames');
-      if (!models || !models.includes(targetModel)) {
+      // On Android the native plugin picks the note type itself and only supports
+      // deckNames / createDeck / addNote, so the note type setup is desktop-only.
+      const models = isAndroidApp ? null : await callAnkiConnect('modelNames');
+      if (!isAndroidApp && (!models || !models.includes(targetModel))) {
         await callAnkiConnect('createModel', {
           modelName: targetModel,
           inOrderFields: ["Front", "Back"],
@@ -1405,10 +1477,14 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
 `;
   }
 
+  function getGenderClass(gender) {
+    return ['masculine', 'feminine', 'neuter'].includes(gender) ? `gender-${gender}` : '';
+  }
+
   // Construct card Front HTML for Anki
   function generateFrontHtml(data) {
     const showArticle = data.article && data.article.trim() !== '';
-    const genderClass = data.gender && data.gender !== 'none' ? `gender-${data.gender}` : '';
+    const genderClass = getGenderClass(data.gender);
     
     return getCardCss() + `
 <div class="anki-front-container">
@@ -1423,7 +1499,7 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
     const showArticle = data.article && data.article.trim() !== '';
     const showPos = data.partOfSpeech && data.partOfSpeech.trim() !== '';
     const showPronunciation = data.pronunciation && data.pronunciation.trim() !== '';
-    const genderClass = data.gender && data.gender !== 'none' ? `gender-${data.gender}` : '';
+    const genderClass = getGenderClass(data.gender);
     
     const targetLang = targetLangSelect ? targetLangSelect.value : 'English';
     const labels = cardSubtitles[targetLang] || cardSubtitles['English'];
@@ -1580,7 +1656,6 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
   }
 
   // Toast Notification handler
-  let toastTimeout;
   function showToast(message, type = 'info') {
     clearTimeout(toastTimeout);
     
@@ -1651,27 +1726,34 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
       const allowPrerelease = localStorage.getItem('suguanki_allow_prerelease') === 'true';
       let release;
       
-      if (allowPrerelease) {
-        const response = await fetch('https://api.github.com/repos/MICHICOM/SuguAnki/releases');
-        if (!response.ok) return;
-        const releases = await response.json();
-        // Find the latest release that has an APK asset
-        release = releases.find(r => r.assets && r.assets.some(a => a.name.endsWith('.apk')));
-      } else {
-        const response = await fetch('https://api.github.com/repos/MICHICOM/SuguAnki/releases/latest');
-        if (!response.ok) return;
-        release = await response.json();
+      try {
+        if (allowPrerelease) {
+          const response = await fetch('https://api.github.com/repos/MICHICOM/SuguAnki/releases');
+          if (!response.ok) return;
+          const releases = await response.json();
+          // Find the latest release that has an APK asset
+          release = releases.find(r => r.assets && r.assets.some(a => a.name.endsWith('.apk')));
+        } else {
+          const response = await fetch('https://api.github.com/repos/MICHICOM/SuguAnki/releases/latest');
+          if (!response.ok) return;
+          release = await response.json();
+        }
+      } catch (networkError) {
+        // Offline or GitHub unreachable: skip the background update check silently
+        console.warn('Update check skipped:', networkError.message);
+        return;
       }
       
       if (!release) return;
       const latestVersion = release.tag_name;
+      if (!latestVersion) return;
       
       const cleanLatest = latestVersion.replace(/^v/, '');
       const cleanCurrent = CURRENT_APP_VERSION.replace(/^v/, '');
       
       if (latestVersion && semverCompare(cleanLatest, cleanCurrent) > 0) {
         // Find APK asset
-        const apkAsset = release.assets.find(a => a.name.endsWith('.apk'));
+        const apkAsset = (release.assets || []).find(a => a.name.endsWith('.apk'));
         if (!apkAsset) return;
         
         const confirmMsg = translations[state.appLang].update_available
@@ -1710,6 +1792,24 @@ You must return the dictionary base form (原型) of the expression in ${sourceL
       showToast(translations[state.appLang].update_error + e.message, "error");
     }
   }
+
+  // Initialize Status checks (must run after every declaration above;
+  // calling it earlier hits the temporal dead zone of isAndroidApp etc.)
+  // On Android, wait a moment for the Capacitor plugins to be ready.
+  if (isAndroidApp) {
+    setTimeout(checkSystemStatus, 500);
+  } else {
+    checkSystemStatus();
+  }
+
+  // Re-check Anki connection when window gains or loses focus if disconnected
+  const handleWindowFocusBlur = () => {
+    if (!state.ankiConnected) {
+      checkSystemStatus({ silent: true });
+    }
+  };
+  window.addEventListener('focus', handleWindowFocusBlur);
+  window.addEventListener('blur', handleWindowFocusBlur);
 
   // Check for updates on startup with a slight delay
   if (isAndroidApp) {
