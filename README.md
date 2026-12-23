@@ -15,11 +15,11 @@ A tool that automatically generates English or multilingual vocabulary card info
 You can download the latest version for your platform from the **Releases** page:
 
 **For Windows:**
-- `SuguAnki Setup X.X.X.exe` : Installer (Recommended)
+- `SuguAnki-Setup-X.X.X.exe` : Installer (Recommended)
 - `SuguAnki-X.X.X-win.zip` : Portable version (No installation required)
 
 **For Android:**
-- `SuguAnki-Android-vX.X.X.apk` : Install directly on your Android device
+- `SuguAnki-X.X.X.apk` : Install directly on your Android device
 
 ---
 
@@ -69,11 +69,11 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 **Releases（リリース）** ページから、お使いの端末に合わせた最新のファイルをダウンロードしてください。
 
 **Windowsをお使いの方:**
-- `SuguAnki Setup X.X.X.exe` : インストーラー版 (推奨)
+- `SuguAnki-Setup-X.X.X.exe` : インストーラー版 (推奨)
 - `SuguAnki-X.X.X-win.zip` : ポータブル版 (解凍するだけで使えます)
 
 **Androidをお使いの方:**
-- `SuguAnki-Android-vX.X.X.apk` : Android端末に直接インストールできます
+- `SuguAnki-X.X.X.apk` : Android端末に直接インストールできます
 
 ---
 
