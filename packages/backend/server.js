@@ -29,6 +29,8 @@ app.use((req, res, next) => {
   next();
 });
 
+// Photos of pages need a larger body than every other endpoint
+app.use('/api/scan', express.json({ limit: '15mb' }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../frontend/public')));
 
@@ -154,28 +156,55 @@ app.post('/api/anki/create-deck', async (req, res) => {
   }
 });
 
-// 5. Generate Vocabulary Details with Gemini
-app.post('/api/generate', async (req, res) => {
-  const { word, sourceLang = 'English', targetLang = 'Japanese', model = gemini.DEFAULT_MODEL, customFieldsList = [] } = req.body;
-  const apiKey = process.env.GEMINI_API_KEY;
+// 5. Gemini: single card, several cards, and vocabulary from a photographed page
+// validate() returns the parameters for the Gemini call, or throws with a message for the client
+function geminiRoute(call, validate) {
+  return async (req, res) => {
+    const { sourceLang = 'English', targetLang = 'Japanese', model = gemini.DEFAULT_MODEL, customFieldsList = [] } = req.body;
+    const apiKey = process.env.GEMINI_API_KEY;
 
-  if (!apiKey) {
-    return res.status(400).json({ error: 'Gemini API Key is not configured.' });
-  }
-  if (typeof word !== 'string' || !word || word.trim() === '') {
-    return res.status(400).json({ error: 'Word is required and must be a string.' });
-  }
-  if (!Array.isArray(customFieldsList) || !customFieldsList.every(f => typeof f === 'string')) {
-    return res.status(400).json({ error: 'customFieldsList must be an array of strings.' });
-  }
+    if (!apiKey) {
+      return res.status(400).json({ error: 'Gemini API Key is not configured.' });
+    }
+    if (!Array.isArray(customFieldsList) || !customFieldsList.every(f => typeof f === 'string')) {
+      return res.status(400).json({ error: 'customFieldsList must be an array of strings.' });
+    }
+    let params;
+    try {
+      params = validate(req.body);
+    } catch (error) {
+      return res.status(400).json({ error: error.message });
+    }
 
-  try {
-    res.json(await gemini.generate({ apiKey, model, word, sourceLang, targetLang, customFieldsList }));
-  } catch (error) {
-    console.error('Gemini API Error:', error.message);
-    res.status(500).json({ error: `Failed to generate word details. ${error.message}` });
+    try {
+      res.json(await call({ apiKey, model, sourceLang, targetLang, customFieldsList, ...params }));
+    } catch (error) {
+      console.error('Gemini API Error:', error.message);
+      res.status(500).json({ error: `Gemini request failed. ${error.message}` });
+    }
+  };
+}
+
+const isNonEmptyString = value => typeof value === 'string' && value.trim() !== '';
+
+app.post('/api/generate', geminiRoute(gemini.generate, ({ word }) => {
+  if (!isNonEmptyString(word)) throw new Error('Word is required and must be a string.');
+  return { word };
+}));
+
+app.post('/api/generate-batch', geminiRoute(gemini.generateBatch, ({ items }) => {
+  if (!Array.isArray(items) || items.length === 0 || items.length > gemini.BATCH_SIZE || !items.every(i => i && isNonEmptyString(i.word))) {
+    throw new Error(`items must contain 1 to ${gemini.BATCH_SIZE} entries with a word.`);
   }
-});
+  return { items: items.map(i => ({ word: i.word, meaning: String(i.meaning || ''), example: String(i.example || '') })) };
+}));
+
+app.post('/api/scan', geminiRoute(gemini.scan, ({ image }) => {
+  if (!image || !gemini.IMAGE_MIME_TYPES.includes(image.mimeType) || !isNonEmptyString(image.data)) {
+    throw new Error('A JPEG, PNG or WebP image is required.');
+  }
+  return { image: { mimeType: image.mimeType, data: image.data } };
+}));
 
 // 6. Add Note to Anki
 app.post('/api/anki/add', async (req, res) => {
