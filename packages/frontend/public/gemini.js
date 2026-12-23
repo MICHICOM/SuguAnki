@@ -217,13 +217,22 @@ Return an empty array if there is no vocabulary to extract.`;
     return result;
   }
 
+  // "Model is overloaded" (503) happens at busy times and usually passes within seconds
+  const OVERLOAD_RETRY_DELAYS_MS = [2000, 5000];
+
   async function request({ apiKey, model, payload }) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${resolveModel(model)}:generateContent`;
-    const response = await fetch(url, {
+    const send = () => fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify(payload)
     });
+    let response = await send();
+    for (const delay of OVERLOAD_RETRY_DELAYS_MS) {
+      if (response.status !== 503) break;
+      await new Promise(resolve => setTimeout(resolve, delay));
+      response = await send();
+    }
 
     if (!response.ok) {
       const errText = await response.text();
