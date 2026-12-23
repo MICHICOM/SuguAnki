@@ -199,11 +199,14 @@ app.post('/api/generate-batch', geminiRoute(gemini.generateBatch, ({ items }) =>
   return { items: items.map(i => ({ word: i.word, meaning: String(i.meaning || ''), example: String(i.example || '') })) };
 }));
 
-app.post('/api/scan', geminiRoute(gemini.scan, ({ image }) => {
-  if (!image || !gemini.IMAGE_MIME_TYPES.includes(image.mimeType) || !isNonEmptyString(image.data)) {
-    throw new Error('A JPEG, PNG or WebP image is required.');
+const MAX_SCAN_IMAGES = 5; // the whole page and its four quarters (see scan.js)
+
+app.post('/api/scan', geminiRoute(gemini.scan, ({ images }) => {
+  const isImage = image => !!image && gemini.IMAGE_MIME_TYPES.includes(image.mimeType) && isNonEmptyString(image.data);
+  if (!Array.isArray(images) || images.length === 0 || images.length > MAX_SCAN_IMAGES || !images.every(isImage)) {
+    throw new Error('JPEG, PNG or WebP images are required.');
   }
-  return { image: { mimeType: image.mimeType, data: image.data } };
+  return { images: images.map(({ mimeType, data }) => ({ mimeType, data })) };
 }));
 
 // 6. Add Note to Anki

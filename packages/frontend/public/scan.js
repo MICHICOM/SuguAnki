@@ -2,22 +2,35 @@
 // words in batches, then review and register them. Used by app.js.
 window.SuguAnkiScan = (() => {
   const STORAGE_KEY = 'suguanki_scan_items';
-  // Gemini scales larger images down to this size anyway
-  const MAX_IMAGE_SIZE = 3072;
+  const MAX_IMAGE_SIZE = 1600; // long side of each image sent, in pixels
+  const CROP_SIZE = 0.56; // of the page width/height, so neighboring crops overlap
 
-  // Shrink a photo and re-encode it as JPEG. Rejects files the browser can't decode.
-  async function prepareImage(file) {
-    const bitmap = await createImageBitmap(file); // applies the EXIF rotation
-    const scale = Math.min(1, MAX_IMAGE_SIZE / Math.max(bitmap.width, bitmap.height));
+  // Draw part of a photo (given in fractions of its size) as a JPEG
+  function cropImage(bitmap, x, y, size) {
+    const width = bitmap.width * size;
+    const height = bitmap.height * size;
+    const scale = Math.min(1, MAX_IMAGE_SIZE / Math.max(width, height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff'; // transparent images would turn black in JPEG
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
+    ctx.drawImage(bitmap, bitmap.width * x, bitmap.height * y, width, height, 0, 0, canvas.width, canvas.height);
     return { mimeType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.85).split(',')[1] };
+  }
+
+  // The whole page plus its four quarters. From the whole page alone Gemini often
+  // misses highlighter and other marks. Rejects files the browser can't decode.
+  async function prepareImages(file) {
+    const bitmap = await createImageBitmap(file); // applies the EXIF rotation
+    const far = 1 - CROP_SIZE;
+    const images = [
+      cropImage(bitmap, 0, 0, 1),
+      ...[[0, 0], [0, far], [far, 0], [far, far]].map(([x, y]) => cropImage(bitmap, x, y, CROP_SIZE))
+    ];
+    bitmap.close();
+    return images;
   }
 
   function init(app) {
@@ -218,9 +231,9 @@ window.SuguAnkiScan = (() => {
       await run('scan_reading', files.length, files.length > 1, async setProgress => {
         for (let i = 0; i < files.length && !stopRequested; i++) {
           setProgress(i + 1);
-          let image;
+          let images;
           try {
-            image = await prepareImage(files[i]);
+            images = await prepareImages(files[i]);
           } catch (error) {
             console.error('Failed to read image:', error);
             app.showToast(t('toast_scan_unreadable'), 'error');
@@ -228,7 +241,7 @@ window.SuguAnkiScan = (() => {
             continue;
           }
           try {
-            const entries = await app.callGemini('scan', { image, sourceLang });
+            const entries = await app.callGemini('scan', { images, sourceLang });
             entries.forEach(entry => {
               const key = `${sourceLang}\n${entry.word.toLowerCase()}`;
               if (known.has(key)) return;
