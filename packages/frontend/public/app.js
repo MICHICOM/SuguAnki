@@ -1742,7 +1742,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --- Android Auto Updater ---
-  const CURRENT_APP_VERSION = "v1.0.6"; // Update this when releasing a new version
+  const CURRENT_APP_VERSION = "v1.1.0"; // Update this when releasing a new version
   
   async function checkForAndroidUpdate() {
     if (!isAndroidApp) return;
