@@ -18,7 +18,7 @@
   };
   // Words per request when generating many cards: saves the daily request quota
   // while keeping each response short enough to stay reliable
-  const BATCH_SIZE = 5;
+  const BATCH_SIZE = 20;
   const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
   const GENDERS = ['masculine', 'feminine', 'neuter', 'none'];
 
