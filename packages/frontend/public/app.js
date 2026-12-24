@@ -136,12 +136,13 @@ const translations = {
     scan_clear_confirm: "未登録のカードが{n}枚あります。リストを消しますか？",
     scan_select_all: "すべて選択",
     scan_select_marked: "印つきだけ選択",
-    scan_generate: "選んだ{n}語のカードを作る（AI {m}回）",
+    scan_generate: "選んだ{n}語のカードを作る（AI {n}回）",
     scan_register: "できた{n}枚をまとめて登録",
     scan_stop: "中断",
     scan_stopping: "中断しています...",
     scan_reading: "ページを読み取り中... ({i}/{n})",
     scan_generating: "カードを作成中... ({i}/{n})",
+    scan_waiting: "1分あたりの利用上限に達したため、{waiting}秒後に再開します ({i}/{n})",
     scan_registering: "Ankiに登録中... ({i}/{n})",
     scan_marked: "印つき",
     scan_status_generating: "作成中",
@@ -268,12 +269,13 @@ const translations = {
     scan_clear_confirm: "{n} card(s) have not been added to Anki yet. Clear the list?",
     scan_select_all: "Select all",
     scan_select_marked: "Marked only",
-    scan_generate: "Create cards for {n} word(s) (AI: {m} request(s))",
+    scan_generate: "Create cards for {n} word(s) (AI: {n} request(s))",
     scan_register: "Add {n} finished card(s) to Anki",
     scan_stop: "Stop",
     scan_stopping: "Stopping...",
     scan_reading: "Reading page... ({i}/{n})",
     scan_generating: "Creating cards... ({i}/{n})",
+    scan_waiting: "Per-minute limit reached. Resuming in {waiting}s ({i}/{n})",
     scan_registering: "Adding to Anki... ({i}/{n})",
     scan_marked: "Marked",
     scan_status_generating: "Creating",
@@ -1066,7 +1068,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Calls Gemini directly on Android, or through the local backend on desktop.
-  // action: 'generate' | 'generateBatch' | 'scan' (same names as in gemini.js)
+  // action: 'generate' | 'scan' (same names as in gemini.js)
   async function callGemini(action, params) {
     const request = { model: modelSelect.value, ...params };
     if (isAndroidApp) {
@@ -1075,7 +1077,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return SuguAnkiGemini[action]({ apiKey, ...request });
     }
 
-    const endpoints = { generate: '/api/generate', generateBatch: '/api/generate-batch', scan: '/api/scan' };
+    const endpoints = { generate: '/api/generate', scan: '/api/scan' };
     const response = await fetch(endpoints[action], {
       method: 'POST',
       headers: {
@@ -1085,7 +1087,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     if (!response.ok) {
       const errJson = await response.json().catch(() => ({}));
-      throw new Error(errJson.error || `Server returned HTTP ${response.status}`);
+      const error = new Error(errJson.error || `Server returned HTTP ${response.status}`);
+      error.retryAfter = errJson.retryAfter; // see getRetryAfter in gemini.js
+      throw error;
     }
     return response.json();
   }
@@ -1128,10 +1132,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const parsedData = await callGemini('generate', {
         word, sourceLang, targetLang, customFieldsList: getCustomFieldsList(sourceLang)
       });
-
-      if (!parsedData || typeof parsedData !== 'object' || !parsedData.exampleSentence) {
-        throw new Error('Gemini returned an incomplete result. Please try again.');
-      }
 
       // Card labels stay in the language the card was generated for,
       // even if the language selector is changed afterwards

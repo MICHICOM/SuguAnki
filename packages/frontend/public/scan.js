@@ -1,8 +1,11 @@
 // Page scan: read vocabulary from photos of pages, create cards for the selected
-// words in batches, then review and register them. Used by app.js.
+// words one by one, then review and register them. Used by app.js.
 window.SuguAnkiScan = (() => {
   const STORAGE_KEY = 'suguanki_scan_items';
   const MAX_IMAGE_SIZE = 1600; // long side of each image sent, in pixels
+  const PARALLEL_REQUESTS = 3; // cards created at the same time
+  const MAX_FAILURES_IN_A_ROW = 3; // then stop: likely offline or a wrong API key
+  const MAX_QUOTA_WAITS = 5; // per request
   const CROP_SIZE = 0.56; // of the page width/height, so neighboring crops overlap
 
   // Draw part of a photo (given in fractions of its size) as a JPEG
@@ -50,7 +53,7 @@ window.SuguAnkiScan = (() => {
     // data: the generated card, the same object the field editor modifies
     // lookedUp/inAnki: whether Anki was searched for the word, and whether it has a card
     let items = loadItems();
-    let progress = null; // { key, i, n, canStop } while something is running
+    let progress = null; // { key, i, n, canStop, waiting } while something is running
     let stopRequested = false;
 
     function loadItems() {
@@ -77,20 +80,6 @@ window.SuguAnkiScan = (() => {
     const isFinished = item => item.status === 'added' || item.status === 'duplicate';
     const toGenerate = () => items.filter(item => item.checked && needsCard(item) && item.word.trim());
     const toRegister = () => items.filter(item => item.checked && item.status === 'done');
-
-    // Words of one request must share the language they were scanned in
-    function makeBatches(targets) {
-      const batches = [];
-      targets.forEach(item => {
-        const last = batches[batches.length - 1];
-        if (last && last.length < SuguAnkiGemini.BATCH_SIZE && last[0].sourceLang === item.sourceLang) {
-          last.push(item);
-        } else {
-          batches.push([item]);
-        }
-      });
-      return batches;
-    }
 
     // Already in Anki: only selected one by one, to not spend requests by accident
     const isSkipped = item => needsCard(item) && !!item.inAnki;
@@ -137,7 +126,7 @@ window.SuguAnkiScan = (() => {
 
     function renderControls() {
       $('scan-progress').classList.toggle('hide', !progress);
-      if (progress) $('scan-progress-text').textContent = stopRequested ? t('scan_stopping') : t(progress.key, progress);
+      if (progress) $('scan-progress-text').textContent = stopRequested ? t('scan_stopping') : t(progress.waiting ? 'scan_waiting' : progress.key, progress);
       $('scan-stop-btn').classList.toggle('hide', !progress || !progress.canStop || stopRequested);
 
       const busy = !!progress;
@@ -154,7 +143,7 @@ window.SuguAnkiScan = (() => {
       markedBtn.classList.toggle('hide', !inBulk.some(item => item.marked));
 
       const generating = toGenerate();
-      generateBtn.textContent = t('scan_generate', { n: generating.length, m: makeBatches(generating).length });
+      generateBtn.textContent = t('scan_generate', { n: generating.length });
       generateBtn.classList.toggle('hide', !selectable.some(needsCard));
       generateBtn.disabled = busy || generating.length === 0;
 
@@ -251,6 +240,41 @@ window.SuguAnkiScan = (() => {
       }
     }
 
+    // Calls Gemini, waiting as long as the per-minute quota requires. Resolves to null
+    // if the user stops while waiting.
+    async function callGemini(action, params) {
+      for (let waits = 0; ; waits++) {
+        while (progress.waiting) {
+          if (stopRequested) return null;
+          await waitASecond();
+        }
+        try {
+          return await app.callGemini(action, params);
+        } catch (error) {
+          if (error.retryAfter === undefined || waits >= MAX_QUOTA_WAITS) throw error;
+          if (stopRequested) return null;
+          startWaiting(error.retryAfter + 1);
+        }
+      }
+    }
+
+    const waitASecond = () => new Promise(resolve => setTimeout(resolve, 1000));
+
+    // One countdown for all parallel requests: they share the quota
+    async function startWaiting(seconds) {
+      if (progress.waiting) {
+        progress.waiting = Math.max(progress.waiting, seconds);
+        return;
+      }
+      progress.waiting = seconds;
+      while (progress && progress.waiting > 0) {
+        renderControls();
+        await waitASecond();
+        if (progress) progress.waiting--;
+      }
+      if (progress) renderControls();
+    }
+
     async function scanFiles(files) {
       if (files.length === 0 || progress) return;
       if (!state.geminiConfigured) {
@@ -277,7 +301,8 @@ window.SuguAnkiScan = (() => {
             continue;
           }
           try {
-            const entries = await app.callGemini('scan', { images, sourceLang });
+            const entries = await callGemini('scan', { images, sourceLang });
+            if (!entries) break;
             entries.forEach(entry => {
               const key = `${sourceLang}\n${entry.word.toLowerCase()}`;
               if (known.has(key)) return;
@@ -328,45 +353,53 @@ window.SuguAnkiScan = (() => {
       let failed = 0;
       let lastError = null;
 
-      await run('scan_generating', targets.length, true, async setProgress => {
-        let processed = 0;
-        for (const batch of makeBatches(targets)) {
-          if (stopRequested) break;
-          setProgress(Math.min(processed + batch.length, targets.length));
-          batch.forEach(item => { item.status = 'generating'; });
-          render();
-          try {
-            const { sourceLang } = batch[0];
-            const cards = await app.callGemini('generateBatch', {
-              items: batch.map(({ word, meaning, example }) => ({ word, meaning, example })),
-              sourceLang,
-              targetLang,
-              customFieldsList: app.getCustomFieldsList(sourceLang)
-            });
-            batch.forEach((item, index) => {
-              if (cards[index]) {
-                item.data = { ...cards[index], targetLang, allowDuplicate: !!item.inAnki };
-                item.status = 'done';
-                done++;
-              } else {
-                item.status = 'error';
-                failed++;
-              }
-            });
-          } catch (error) {
-            lastError = error;
-            batch.forEach(item => { item.status = 'error'; });
-            failed += batch.length;
+      let failuresInARow = 0;
+      let finished = 0;
+      const queue = [...targets];
+
+      // One request per word: a failure or an odd entry can't affect the other cards
+      async function createNext() {
+        const item = queue.shift();
+        item.status = 'generating';
+        render();
+        try {
+          const { word, meaning, example, sourceLang } = item;
+          const card = await callGemini('generate', {
+            word, meaning, example, sourceLang, targetLang, customFieldsList: app.getCustomFieldsList(sourceLang)
+          });
+          if (!card) {
+            item.status = 'new'; // stopped before it was sent
+            return;
           }
-          processed += batch.length;
-          update();
+          item.data = { ...card, targetLang, allowDuplicate: !!item.inAnki };
+          item.status = 'done';
+          done++;
+          failuresInARow = 0;
+        } catch (error) {
+          lastError = error;
+          item.status = 'error';
+          failed++;
+          failuresInARow++;
           // No point in sending the rest once the quota is used up
-          if (lastError && app.isQuotaError(lastError)) break;
+          if (app.isQuotaError(error) || failuresInARow >= MAX_FAILURES_IN_A_ROW) queue.length = 0;
         }
+        finished++;
+      }
+
+      await run('scan_generating', targets.length, true, async setProgress => {
+        const work = async () => {
+          while (queue.length > 0 && !stopRequested) {
+            await createNext();
+            saveItems();
+            setProgress(finished);
+            render();
+          }
+        };
+        await Promise.all(Array.from({ length: PARALLEL_REQUESTS }, work));
       });
 
-      if (lastError) app.showGeminiError(lastError);
-      else if (failed) app.showToast(t('toast_scan_failed', { n: failed }), 'error');
+      if (lastError && app.isQuotaError(lastError)) app.showGeminiError(lastError);
+      else if (failed) app.showToast(`${t('toast_scan_failed', { n: failed })}\n${lastError.message}`, 'error');
       else if (done) app.showToast(t('toast_scan_generated', { n: done }) + (skippedNote && `\n${skippedNote}`), 'success');
     }
 
