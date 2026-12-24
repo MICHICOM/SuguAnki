@@ -1,8 +1,11 @@
 // Page scan: read vocabulary from photos of pages, create cards for the selected
-// words in batches, then review and register them. Used by app.js.
+// words one by one, then review and register them. Used by app.js.
 window.SuguAnkiScan = (() => {
   const STORAGE_KEY = 'suguanki_scan_items';
   const MAX_IMAGE_SIZE = 1600; // long side of each image sent, in pixels
+  const PARALLEL_REQUESTS = 3; // cards created at the same time
+  const MAX_FAILURES_IN_A_ROW = 3; // then stop: likely offline or a wrong API key
+  const MAX_QUOTA_WAITS = 5; // per request
   const CROP_SIZE = 0.56; // of the page width/height, so neighboring crops overlap
 
   // Draw part of a photo (given in fractions of its size) as a JPEG
@@ -45,11 +48,12 @@ window.SuguAnkiScan = (() => {
     const cameraInput = $('scan-camera-input');
     const fileInput = $('scan-file-input');
 
-    // Item: { word, meaning, example, marked, sourceLang, checked, status, data }
+    // Item: { word, meaning, example, marked, sourceLang, checked, status, data, lookedUp, inAnki }
     // status: new -> generating -> done | error, done -> added | duplicate
     // data: the generated card, the same object the field editor modifies
+    // lookedUp/inAnki: whether Anki was searched for the word, and whether it has a card
     let items = loadItems();
-    let progress = null; // { key, i, n, canStop } while something is running
+    let progress = null; // { key, i, n, canStop, waiting } while something is running
     let stopRequested = false;
 
     function loadItems() {
@@ -77,18 +81,28 @@ window.SuguAnkiScan = (() => {
     const toGenerate = () => items.filter(item => item.checked && needsCard(item) && item.word.trim());
     const toRegister = () => items.filter(item => item.checked && item.status === 'done');
 
-    // Words of one request must share the language they were scanned in
-    function makeBatches(targets) {
-      const batches = [];
-      targets.forEach(item => {
-        const last = batches[batches.length - 1];
-        if (last && last.length < SuguAnkiGemini.BATCH_SIZE && last[0].sourceLang === item.sourceLang) {
-          last.push(item);
-        } else {
-          batches.push([item]);
-        }
-      });
-      return batches;
+    // Already in Anki: only selected one by one, to not spend requests by accident
+    const isSkipped = item => needsCard(item) && !!item.inAnki;
+
+    // Deselects words that already have a card in Anki and returns how many there were.
+    // Each word is looked up once, so the user can select it again.
+    async function skipRegistered(targets) {
+      const pending = targets.filter(item => !item.lookedUp);
+      if (!state.ankiConnected || pending.length === 0) return 0;
+      let skipped = 0;
+      for (const sourceLang of new Set(pending.map(item => item.sourceLang))) {
+        const group = pending.filter(item => item.sourceLang === sourceLang);
+        const registered = await app.findRegistered(group.map(item => item.word), sourceLang);
+        if (!registered) break;
+        group.forEach(item => {
+          item.lookedUp = true;
+          if (!registered.has(item.word)) return;
+          item.inAnki = true;
+          item.checked = false;
+          skipped++;
+        });
+      }
+      return skipped;
     }
 
     // --- Rendering ---
@@ -112,22 +126,24 @@ window.SuguAnkiScan = (() => {
 
     function renderControls() {
       $('scan-progress').classList.toggle('hide', !progress);
-      if (progress) $('scan-progress-text').textContent = stopRequested ? t('scan_stopping') : t(progress.key, progress);
+      if (progress) $('scan-progress-text').textContent = stopRequested ? t('scan_stopping') : t(progress.waiting ? 'scan_waiting' : progress.key, progress);
       $('scan-stop-btn').classList.toggle('hide', !progress || !progress.canStop || stopRequested);
 
       const busy = !!progress;
       [cameraInput, fileInput, $('scan-camera-btn'), $('scan-pick-btn'), $('scan-clear-btn')].forEach(el => { el.disabled = busy; });
 
       const selectable = items.filter(item => !isFinished(item));
-      const checked = selectable.filter(item => item.checked);
+      const inBulk = selectable.filter(item => !isSkipped(item));
+      const checkedInBulk = inBulk.filter(item => item.checked);
+      const anyChecked = selectable.some(item => item.checked);
       $('scan-toolbar').classList.toggle('hide', selectable.length === 0);
-      selectAll.checked = selectable.length > 0 && checked.length === selectable.length;
-      selectAll.indeterminate = checked.length > 0 && checked.length < selectable.length;
+      selectAll.checked = inBulk.length > 0 && checkedInBulk.length === inBulk.length;
+      selectAll.indeterminate = anyChecked && !selectAll.checked;
       selectAll.disabled = markedBtn.disabled = busy;
-      markedBtn.classList.toggle('hide', !selectable.some(item => item.marked));
+      markedBtn.classList.toggle('hide', !inBulk.some(item => item.marked));
 
       const generating = toGenerate();
-      generateBtn.textContent = t('scan_generate', { n: generating.length, m: makeBatches(generating).length });
+      generateBtn.textContent = t('scan_generate', { n: generating.length });
       generateBtn.classList.toggle('hide', !selectable.some(needsCard));
       generateBtn.disabled = busy || generating.length === 0;
 
@@ -161,6 +177,7 @@ window.SuguAnkiScan = (() => {
       });
 
       const text = element('div', 'scan-item-text');
+      const status = renderStatus(item);
       if (needsCard(item)) {
         // Misread words can be corrected before spending a request on them
         const input = document.createElement('input');
@@ -169,6 +186,8 @@ window.SuguAnkiScan = (() => {
         input.disabled = !!progress;
         input.addEventListener('input', () => {
           item.word = input.value;
+          if (item.inAnki) status.remove(); // was about the previous spelling
+          item.lookedUp = item.inAnki = false;
           saveItems();
           renderControls();
         });
@@ -180,17 +199,22 @@ window.SuguAnkiScan = (() => {
       if (meaning) text.append(element('div', 'scan-item-meaning', meaning));
 
       row.append(checkbox, text);
-      if (item.status === 'done') {
-        const openBtn = element('button', 'scan-link-btn', t('scan_status_done'));
+      if (status) row.append(status);
+      return row;
+    }
+
+    function renderStatus(item) {
+      // Duplicates can be opened too, to add them anyway
+      if (item.status === 'done' || item.status === 'duplicate') {
+        const openBtn = element('button', 'scan-link-btn', t(`scan_status_${item.status}`));
         openBtn.type = 'button';
         openBtn.addEventListener('click', () => openItem(item));
-        row.append(openBtn);
-      } else if (item.status !== 'new') {
-        row.append(element('span', `scan-item-status ${item.status}`, t(`scan_status_${item.status}`)));
-      } else if (item.marked) {
-        row.append(element('span', 'scan-item-status', t('scan_marked')));
+        return openBtn;
       }
-      return row;
+      if (item.status !== 'new') return element('span', `scan-item-status ${item.status}`, t(`scan_status_${item.status}`));
+      if (item.inAnki) return element('span', 'scan-item-status', t('scan_in_anki'));
+      if (item.marked) return element('span', 'scan-item-status', t('scan_marked'));
+      return null;
     }
 
     function openItem(item) {
@@ -216,6 +240,41 @@ window.SuguAnkiScan = (() => {
       }
     }
 
+    // Calls Gemini, waiting as long as the per-minute quota requires. Resolves to null
+    // if the user stops while waiting.
+    async function callGemini(action, params) {
+      for (let waits = 0; ; waits++) {
+        while (progress.waiting) {
+          if (stopRequested) return null;
+          await waitASecond();
+        }
+        try {
+          return await app.callGemini(action, params);
+        } catch (error) {
+          if (error.retryAfter === undefined || waits >= MAX_QUOTA_WAITS) throw error;
+          if (stopRequested) return null;
+          startWaiting(error.retryAfter + 1);
+        }
+      }
+    }
+
+    const waitASecond = () => new Promise(resolve => setTimeout(resolve, 1000));
+
+    // One countdown for all parallel requests: they share the quota
+    async function startWaiting(seconds) {
+      if (progress.waiting) {
+        progress.waiting = Math.max(progress.waiting, seconds);
+        return;
+      }
+      progress.waiting = seconds;
+      while (progress && progress.waiting > 0) {
+        renderControls();
+        await waitASecond();
+        if (progress) progress.waiting--;
+      }
+      if (progress) renderControls();
+    }
+
     async function scanFiles(files) {
       if (files.length === 0 || progress) return;
       if (!state.geminiConfigured) {
@@ -225,7 +284,8 @@ window.SuguAnkiScan = (() => {
 
       const sourceLang = app.getSourceLang();
       const known = new Set(items.map(item => `${item.sourceLang}\n${item.word.trim().toLowerCase()}`));
-      let found = 0;
+      const newItems = [];
+      let skipped = 0;
       let failed = false;
 
       await run('scan_reading', files.length, files.length > 1, async setProgress => {
@@ -241,14 +301,17 @@ window.SuguAnkiScan = (() => {
             continue;
           }
           try {
-            const entries = await app.callGemini('scan', { images, sourceLang });
+            const entries = await callGemini('scan', { images, sourceLang });
+            if (!entries) break;
             entries.forEach(entry => {
               const key = `${sourceLang}\n${entry.word.toLowerCase()}`;
               if (known.has(key)) return;
               known.add(key);
-              items.push({ ...entry, sourceLang, checked: true, status: 'new', data: null });
-              found++;
+              const item = { ...entry, sourceLang, checked: true, status: 'new', data: null };
+              items.push(item);
+              newItems.push(item);
             });
+            skipped += await skipRegistered(newItems);
             update();
           } catch (error) {
             app.showGeminiError(error);
@@ -260,15 +323,28 @@ window.SuguAnkiScan = (() => {
 
       // Keep the error message visible if something went wrong
       if (failed) return;
-      app.showToast(found ? t('toast_scan_found', { n: found }) : t('toast_scan_no_new'), found ? 'success' : 'info');
+      const found = newItems.length;
+      const note = skipped ? `\n${t('toast_scan_skipped', { n: skipped })}` : '';
+      app.showToast(found ? t('toast_scan_found', { n: found }) + note : t('toast_scan_no_new'), found ? 'success' : 'info');
       if (found) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     async function generateCards() {
-      const targets = toGenerate();
-      if (targets.length === 0 || progress) return;
+      if (toGenerate().length === 0 || progress) return;
       if (!state.geminiConfigured) {
         app.showToast(t('toast_gemini_key_required'), 'warning');
+        return;
+      }
+
+      // Words scanned while Anki was closed, or corrected since
+      let skipped = 0;
+      if (state.ankiConnected && toGenerate().some(item => !item.lookedUp)) {
+        await run('scan_checking', 0, false, async () => { skipped = await skipRegistered(toGenerate()); });
+      }
+      const skippedNote = skipped ? t('toast_scan_skipped', { n: skipped }) : '';
+      const targets = toGenerate();
+      if (targets.length === 0) {
+        app.showToast(skippedNote, 'info');
         return;
       }
 
@@ -277,46 +353,54 @@ window.SuguAnkiScan = (() => {
       let failed = 0;
       let lastError = null;
 
-      await run('scan_generating', targets.length, true, async setProgress => {
-        let processed = 0;
-        for (const batch of makeBatches(targets)) {
-          if (stopRequested) break;
-          setProgress(Math.min(processed + batch.length, targets.length));
-          batch.forEach(item => { item.status = 'generating'; });
-          render();
-          try {
-            const { sourceLang } = batch[0];
-            const cards = await app.callGemini('generateBatch', {
-              items: batch.map(({ word, meaning, example }) => ({ word, meaning, example })),
-              sourceLang,
-              targetLang,
-              customFieldsList: app.getCustomFieldsList(sourceLang)
-            });
-            batch.forEach((item, index) => {
-              if (cards[index]) {
-                item.data = { ...cards[index], targetLang };
-                item.status = 'done';
-                done++;
-              } else {
-                item.status = 'error';
-                failed++;
-              }
-            });
-          } catch (error) {
-            lastError = error;
-            batch.forEach(item => { item.status = 'error'; });
-            failed += batch.length;
+      let failuresInARow = 0;
+      let finished = 0;
+      const queue = [...targets];
+
+      // One request per word: a failure or an odd entry can't affect the other cards
+      async function createNext() {
+        const item = queue.shift();
+        item.status = 'generating';
+        render();
+        try {
+          const { word, meaning, example, sourceLang } = item;
+          const card = await callGemini('generate', {
+            word, meaning, example, sourceLang, targetLang, customFieldsList: app.getCustomFieldsList(sourceLang)
+          });
+          if (!card) {
+            item.status = 'new'; // stopped before it was sent
+            return;
           }
-          processed += batch.length;
-          update();
+          item.data = { ...card, targetLang, allowDuplicate: !!item.inAnki };
+          item.status = 'done';
+          done++;
+          failuresInARow = 0;
+        } catch (error) {
+          lastError = error;
+          item.status = 'error';
+          failed++;
+          failuresInARow++;
           // No point in sending the rest once the quota is used up
-          if (lastError && app.isQuotaError(lastError)) break;
+          if (app.isQuotaError(error) || failuresInARow >= MAX_FAILURES_IN_A_ROW) queue.length = 0;
         }
+        finished++;
+      }
+
+      await run('scan_generating', targets.length, true, async setProgress => {
+        const work = async () => {
+          while (queue.length > 0 && !stopRequested) {
+            await createNext();
+            saveItems();
+            setProgress(finished);
+            render();
+          }
+        };
+        await Promise.all(Array.from({ length: PARALLEL_REQUESTS }, work));
       });
 
-      if (lastError) app.showGeminiError(lastError);
-      else if (failed) app.showToast(t('toast_scan_failed', { n: failed }), 'error');
-      else if (done) app.showToast(t('toast_scan_generated', { n: done }), 'success');
+      if (lastError && app.isQuotaError(lastError)) app.showGeminiError(lastError);
+      else if (failed) app.showToast(`${t('toast_scan_failed', { n: failed })}\n${lastError.message}`, 'error');
+      else if (done) app.showToast(t('toast_scan_generated', { n: done }) + (skippedNote && `\n${skippedNote}`), 'success');
     }
 
     async function registerCards() {
@@ -342,7 +426,7 @@ window.SuguAnkiScan = (() => {
               finish(targets[i], 'added');
               added++;
             } catch (error) {
-              if (/duplicate/i.test(error.message)) {
+              if (app.isDuplicateError(error)) {
                 finish(targets[i], 'duplicate');
                 duplicates++;
               } else {
@@ -421,11 +505,11 @@ window.SuguAnkiScan = (() => {
     });
 
     selectAll.addEventListener('change', () => {
-      items.filter(item => !isFinished(item)).forEach(item => { item.checked = selectAll.checked; });
+      items.filter(item => !isFinished(item)).forEach(item => { item.checked = selectAll.checked && !isSkipped(item); });
       update();
     });
     markedBtn.addEventListener('click', () => {
-      items.filter(item => !isFinished(item)).forEach(item => { item.checked = item.marked; });
+      items.filter(item => !isFinished(item)).forEach(item => { item.checked = item.marked && !isSkipped(item); });
       update();
     });
     $('scan-stop-btn').addEventListener('click', () => {

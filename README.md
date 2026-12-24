@@ -38,10 +38,15 @@ You can download the latest version for your platform from the **Releases** page
 Create cards from a photo of a vocabulary book, textbook, or handout.
 1. Set the language you are learning, then click **Scan a Page** and choose a photo (you can also paste or drop images, and pick several pages at once). On Android, tap **Take Photo** or **Choose Image**.
 2. Check the words that were found, correct misread ones, and select the words you want. Words you highlighted or circled on the page can be selected with **Marked only**.
-3. Create the cards. One request to Gemini covers up to 5 words, and the meanings and example sentences on the page are used for the cards.
+3. Create the cards. Each word is sent to Gemini as its own request, so a problem with one word doesn't affect the others. If you reach the per-minute limit, SuguAnki waits and continues by itself. The meanings and example sentences on the page are used for the cards.
 4. Press **Review** to check or edit a card, or add all finished cards to Anki at once.
 
 *Images are sent to the Gemini API for reading. SuguAnki does not store them. HEIC photos can't be opened on Windows; use JPEG, PNG or WebP.*
+
+### 🔁 Words Already in Anki
+While connected to Anki, SuguAnki looks for cards it made earlier before asking the AI, so you don't spend your quota on words you already have.
+- **Typing a word:** you are asked whether to create another card.
+- **Scanning a page:** those words are labeled **In Anki** and deselected. Select them again if you still want a new card.
 
 ### 📱 Android Specific Setup (AnkiDroid Integration)
 The Android app communicates directly with **AnkiDroid** installed on your device. No PC is required!
@@ -92,10 +97,15 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 単語帳・教科書・プリントの写真からカードを作れます。
 1. 学ぶ言語を選んでから「**ページをスキャン**」を押し、写真を選びます（画像の貼り付け・ドラッグや、複数ページの同時選択もできます）。Android版では「**撮影する**」または「**画像を選ぶ**」を押します。
 2. 読み取った単語を確認し、読み間違いがあれば直して、カードにする単語を選びます。マーカーや丸を付けた単語は「**印つきだけ選択**」で選べます。
-3. カードを作ります。AIの利用は最大5語で1回分です。ページに載っている意味と例文がカードに使われます。
+3. カードを作ります。1語ずつ別々にGeminiへ依頼するので、ある単語で失敗しても、ほかのカードには影響しません。1分あたりの利用上限に達したときは、自動で待ってから続けます。ページに載っている意味と例文がカードに使われます。
 4. 「**確認する**」で1枚ずつ確認・編集するか、できたカードをまとめてAnkiに登録します。
 
 *画像は読み取りのためGemini APIに送信されます。SuguAnkiには保存されません。Windows版ではHEIC形式の写真を開けないため、JPEG・PNG・WebPを使ってください。*
+
+### 🔁 登録済みの単語の確認
+Ankiに接続していれば、AIを使う前に、SuguAnkiで作ったカードが既にあるかを調べます。同じ単語に利用枠を使わずに済みます。
+- **単語を入力したとき:** もう一度カードを作るかどうかを確認します。
+- **ページをスキャンしたとき:** 登録済みの単語に「**Ankiにあり**」と表示し、選択から外します。作り直したい場合は、選び直してください。
 
 ### 📱 Android版固有の設定 (AnkiDroidとの連携方法)
 Androidアプリは、端末にインストールされている **AnkiDroid** アプリと直接連携して動作します（PCは不要です）。

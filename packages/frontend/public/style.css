@@ -737,6 +737,10 @@ select:focus {
   padding: 1.5rem 0;
 }
 
+.toast-message {
+  white-space: pre-line;
+}
+
 /* Page scan */
 .scan-actions {
   display: flex;

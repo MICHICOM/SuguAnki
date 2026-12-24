@@ -156,7 +156,7 @@ app.post('/api/anki/create-deck', async (req, res) => {
   }
 });
 
-// 5. Gemini: single card, several cards, and vocabulary from a photographed page
+// 5. Gemini: one card, and vocabulary from a photographed page
 // validate() returns the parameters for the Gemini call, or throws with a message for the client
 function geminiRoute(call, validate) {
   return async (req, res) => {
@@ -180,23 +180,16 @@ function geminiRoute(call, validate) {
       res.json(await call({ apiKey, model, sourceLang, targetLang, customFieldsList, ...params }));
     } catch (error) {
       console.error('Gemini API Error:', error.message);
-      res.status(500).json({ error: `Gemini request failed. ${error.message}` });
+      res.status(500).json({ error: `Gemini request failed. ${error.message}`, retryAfter: error.retryAfter });
     }
   };
 }
 
 const isNonEmptyString = value => typeof value === 'string' && value.trim() !== '';
 
-app.post('/api/generate', geminiRoute(gemini.generate, ({ word }) => {
+app.post('/api/generate', geminiRoute(gemini.generate, ({ word, meaning, example }) => {
   if (!isNonEmptyString(word)) throw new Error('Word is required and must be a string.');
-  return { word };
-}));
-
-app.post('/api/generate-batch', geminiRoute(gemini.generateBatch, ({ items }) => {
-  if (!Array.isArray(items) || items.length === 0 || items.length > gemini.BATCH_SIZE || !items.every(i => i && isNonEmptyString(i.word))) {
-    throw new Error(`items must contain 1 to ${gemini.BATCH_SIZE} entries with a word.`);
-  }
-  return { items: items.map(i => ({ word: i.word, meaning: String(i.meaning || ''), example: String(i.example || '') })) };
+  return { word, meaning: String(meaning || ''), example: String(example || '') };
 }));
 
 const MAX_SCAN_IMAGES = 5; // the whole page and its four quarters (see scan.js)

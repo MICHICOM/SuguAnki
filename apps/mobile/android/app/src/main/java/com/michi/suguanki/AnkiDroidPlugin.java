@@ -212,6 +212,39 @@ public class AnkiDroidPlugin extends Plugin {
         }
     }
 
+    /** Returns the fields of every note matching a search in Anki's browser syntax. */
+    @PluginMethod
+    public void findNotes(PluginCall call) {
+        if (getPermissionState("database") != PermissionState.GRANTED) {
+            call.reject("Permission denied. Database access is required.");
+            return;
+        }
+
+        String query = call.getString("query");
+        if (query == null || query.trim().isEmpty()) {
+            call.reject("query is required");
+            return;
+        }
+
+        // AnkiDroid takes the search text as the selection, and returns null if nothing matches
+        try (Cursor cursor = getContext().getContentResolver().query(NOTES_URI, new String[]{"_id", "flds"}, query, null, null)) {
+            JSArray notes = new JSArray();
+            if (cursor != null) {
+                int fieldsIndex = cursor.getColumnIndexOrThrow("flds");
+                while (cursor.moveToNext()) {
+                    notes.put(cursor.getString(fieldsIndex));
+                }
+            }
+            JSObject ret = new JSObject();
+            ret.put("notes", notes);
+            call.resolve(ret);
+        } catch (SecurityException se) {
+            call.reject("Security Exception: Please ensure 'AnkiDroid API を有効にする' is turned ON in AnkiDroid.");
+        } catch (Exception e) {
+            call.reject("Failed to search notes: " + e.getMessage());
+        }
+    }
+
     private long getOrCreateDeckId(ContentResolver resolver, String deckName) {
         long deckId = getDeckId(resolver, deckName);
         if (deckId != -1) return deckId;
