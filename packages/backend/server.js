@@ -2,6 +2,8 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const dotenv = require('dotenv');
+// Shared with the Android app; shipped next to the backend in packaged builds too
+const gemini = require('../frontend/public/gemini.js');
 
 // Load environment variables
 const envPath = process.env.ENV_FILE_PATH || path.join(__dirname, '.env');
@@ -27,6 +29,8 @@ app.use((req, res, next) => {
   next();
 });
 
+// Photos of pages need a larger body than every other endpoint
+app.use('/api/scan', express.json({ limit: '15mb' }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../frontend/public')));
 
@@ -152,180 +156,58 @@ app.post('/api/anki/create-deck', async (req, res) => {
   }
 });
 
-// 5. Generate Vocabulary Details with Gemini
-// Available models (see https://ai.google.dev/gemini-api/docs/models)
-const VALID_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
-const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
-// Model IDs used by older app versions that are deprecated on the Gemini API
-const LEGACY_MODEL_MAP = {
-  'gemini-3.1-flash-lite': 'gemini-3.5-flash-lite',
-  'gemini-2.5-flash': 'gemini-3.5-flash-lite',
-  'gemini-3.5-flash': 'gemini-3.8-flash',
-};
+// 5. Gemini: single card, several cards, and vocabulary from a photographed page
+// validate() returns the parameters for the Gemini call, or throws with a message for the client
+function geminiRoute(call, validate) {
+  return async (req, res) => {
+    const { sourceLang = 'English', targetLang = 'Japanese', model = gemini.DEFAULT_MODEL, customFieldsList = [] } = req.body;
+    const apiKey = process.env.GEMINI_API_KEY;
 
-app.post('/api/generate', async (req, res) => {
-  const { word, sourceLang = 'English', targetLang = 'Japanese', model = DEFAULT_MODEL, customFieldsList = [] } = req.body;
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (!apiKey) {
-    return res.status(400).json({ error: 'Gemini API Key is not configured.' });
-  }
-  if (typeof word !== 'string' || !word || word.trim() === '') {
-    return res.status(400).json({ error: 'Word is required and must be a string.' });
-  }
-  if (!Array.isArray(customFieldsList) || !customFieldsList.every(f => typeof f === 'string')) {
-    return res.status(400).json({ error: 'customFieldsList must be an array of strings.' });
-  }
-
-  // Ensure model is valid (prevent injection). Retired model IDs are mapped to their replacements.
-  const requestedModel = LEGACY_MODEL_MAP[model] || model;
-  const selectedModel = VALID_MODELS.includes(requestedModel) ? requestedModel : DEFAULT_MODEL;
-
-  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent`;
-
-  // "Auto-detect" is a UI value, not a language name: describe it for the prompt
-  const promptSourceLang = sourceLang === 'Auto-detect' ? 'its original language (detect it automatically)' : sourceLang;
-
-  let prompt = `Analyze the vocabulary word, phrase, or idiom: "${word.trim()}" in ${promptSourceLang}.
-You must return the dictionary base form (原型) of the expression in ${promptSourceLang} (if it's an idiom or phrasal verb, return its standard base form, e.g., 'kick the bucket', 'look forward to'), its part of speech (品詞) in ${promptSourceLang} (e.g., Idiom, Phrasal Verb, Noun, Verb, etc.), its pronunciation (発音記号) in IPA format, its meaning in ${targetLang}, the core image/essence (コアイメージ) of the expression in ${targetLang} (keep it concise and clear), the etymology/word origin (語源) of the expression in ${targetLang} (explain prefixes, roots, or origin briefly. If it is a compound word (合成語), explicitly state so and briefly explain its parts. If not applicable or unknown, explicitly state "不明" (Unknown) and provide a very brief explanation. Do not output a single character or empty parentheses), and a helpful example sentence in ${promptSourceLang} with its translation in ${targetLang}. If the expression has conjugations, declensions, or plural forms, provide an HTML table showing them.`;
-
-  const properties = {
-    baseForm: {
-      type: "STRING",
-      description: `The dictionary base form (原型) of the expression in ${promptSourceLang}. If it is an idiom or phrase, return its base form. Use standard capitalization rules of ${promptSourceLang} (e.g. in German, nouns MUST start with a capital letter like 'Haus', verbs lowercase like 'gehen'; in other languages like English, lowercase). Do NOT include the article in this field.`
-    },
-    partOfSpeech: {
-      type: "STRING",
-      description: `The part of speech (品詞) of the word in ${promptSourceLang} (e.g., if ${promptSourceLang} is German, use Substantiv, Verb, etc.).`
-    },
-    pronunciation: {
-      type: "STRING",
-      description: `The standard IPA pronunciation (発音記号) of the word in ${promptSourceLang}.`
-    },
-    gender: {
-      type: "STRING",
-      description: "The grammatical gender of the word if applicable ('masculine', 'feminine', 'neuter', or 'none')."
-    },
-    article: {
-      type: "STRING",
-      description: `The default singular definite article commonly learned with this word in ${promptSourceLang} (e.g., 'der', 'die', 'das' for German; 'le', 'la' for French; 'el', 'la' for Spanish). Leave empty if not applicable or not a noun.`
-    },
-    meaning: {
-      type: "STRING",
-      description: `Concise meaning(s) (意味) of the word in ${targetLang}.`
-    },
-    coreImage: {
-      type: "STRING",
-      description: `The core image (コアイメージ), essential nuance, or visual/mental image of the word in ${targetLang}. Keep it concise and clear.`
-    },
-    etymology: {
-      type: "STRING",
-      description: `Brief etymology (語源) or word origin of the word in ${targetLang}. Explain prefix, roots, or origin concisely. If it is a compound word, state so. If not applicable or unknown, explicitly state "不明" and provide a brief explanation. Do NOT return just a single character, parenthesis, or symbol.`
-    },
-    inflectionTable: {
-      type: "STRING",
-      description: `If the word has conjugations, declensions, or plural forms, provide a simple HTML table showing them. Otherwise return an empty string.`
-    },
-    exampleSentence: {
-      type: "OBJECT",
-      properties: {
-        original: {
-          type: "STRING",
-          description: `A natural example sentence in the source language (${promptSourceLang}) demonstrating the word's usage.`
-        },
-        translation: {
-          type: "STRING",
-          description: `Translation of the example sentence in the target language (${targetLang}).`
-        }
-      },
-      required: ["original", "translation"]
+    if (!apiKey) {
+      return res.status(400).json({ error: 'Gemini API Key is not configured.' });
     }
-  };
-
-  const required = ["baseForm", "partOfSpeech", "pronunciation", "gender", "article", "meaning", "coreImage", "etymology", "inflectionTable", "exampleSentence"];
-
-  if (customFieldsList && customFieldsList.length > 0) {
-    prompt += `\nAdditionally, please extract and provide values for the following custom fields: ${customFieldsList.join(", ")}. IMPORTANT: If a field is not applicable to the word (e.g., past tense for a noun), you MUST return an empty string ("") as the value.`;
-    properties.customFields = {
-      type: "ARRAY",
-      description: "Array of requested custom field values.",
-      items: {
-        type: "OBJECT",
-        properties: {
-          fieldName: { type: "STRING", description: "Name of the requested custom field" },
-          value: { type: "STRING", description: `The value for the requested custom field in ${promptSourceLang} or ${targetLang} as appropriate. Leave as empty string "" if not applicable.` }
-        },
-        required: ["fieldName", "value"]
-      }
-    };
-    required.push("customFields");
-  }
-
-  const payload = {
-    contents: [
-      {
-        parts: [
-          { text: prompt }
-        ]
-      }
-    ],
-    generationConfig: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: "OBJECT",
-        properties,
-        required
-      }
+    if (!Array.isArray(customFieldsList) || !customFieldsList.every(f => typeof f === 'string')) {
+      return res.status(400).json({ error: 'customFieldsList must be an array of strings.' });
     }
-  };
-
-  try {
-    const response = await fetch(geminiUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      let detail = errText;
-      try {
-        const errJson = JSON.parse(errText);
-        if (errJson.error && errJson.error.message) detail = errJson.error.message;
-      } catch (e) { /* not JSON: keep raw text */ }
-      throw new Error(`Gemini API returned HTTP ${response.status}: ${detail}`);
-    }
-
-    const data = await response.json();
-    const candidate = data.candidates && data.candidates[0];
-    if (!candidate) {
-      const blockReason = data.promptFeedback && data.promptFeedback.blockReason;
-      throw new Error(blockReason ? `Gemini blocked the request (${blockReason})` : 'Invalid response structure from Gemini API');
-    }
-
-    // Skip thought parts and join every text part
-    const parts = (candidate.content && candidate.content.parts) || [];
-    const textResponse = parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
-    if (!textResponse) {
-      throw new Error(`Gemini returned no content (finishReason: ${candidate.finishReason || 'unknown'})`);
-    }
-
-    let parsedData;
+    let params;
     try {
-      parsedData = JSON.parse(textResponse);
-    } catch (e) {
-      throw new Error(`Failed to parse Gemini response as JSON (finishReason: ${candidate.finishReason || 'unknown'})`);
+      params = validate(req.body);
+    } catch (error) {
+      return res.status(400).json({ error: error.message });
     }
 
-    res.json(parsedData);
-  } catch (error) {
-    console.error('Gemini API Error:', error.message);
-    res.status(500).json({ error: `Failed to generate word details. ${error.message}` });
+    try {
+      res.json(await call({ apiKey, model, sourceLang, targetLang, customFieldsList, ...params }));
+    } catch (error) {
+      console.error('Gemini API Error:', error.message);
+      res.status(500).json({ error: `Gemini request failed. ${error.message}` });
+    }
+  };
+}
+
+const isNonEmptyString = value => typeof value === 'string' && value.trim() !== '';
+
+app.post('/api/generate', geminiRoute(gemini.generate, ({ word }) => {
+  if (!isNonEmptyString(word)) throw new Error('Word is required and must be a string.');
+  return { word };
+}));
+
+app.post('/api/generate-batch', geminiRoute(gemini.generateBatch, ({ items }) => {
+  if (!Array.isArray(items) || items.length === 0 || items.length > gemini.BATCH_SIZE || !items.every(i => i && isNonEmptyString(i.word))) {
+    throw new Error(`items must contain 1 to ${gemini.BATCH_SIZE} entries with a word.`);
   }
-});
+  return { items: items.map(i => ({ word: i.word, meaning: String(i.meaning || ''), example: String(i.example || '') })) };
+}));
+
+const MAX_SCAN_IMAGES = 5; // the whole page and its four quarters (see scan.js)
+
+app.post('/api/scan', geminiRoute(gemini.scan, ({ images }) => {
+  const isImage = image => !!image && gemini.IMAGE_MIME_TYPES.includes(image.mimeType) && isNonEmptyString(image.data);
+  if (!Array.isArray(images) || images.length === 0 || images.length > MAX_SCAN_IMAGES || !images.every(isImage)) {
+    throw new Error('JPEG, PNG or WebP images are required.');
+  }
+  return { images: images.map(({ mimeType, data }) => ({ mimeType, data })) };
+}));
 
 // 6. Add Note to Anki
 app.post('/api/anki/add', async (req, res) => {

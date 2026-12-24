@@ -15,11 +15,11 @@ A tool that automatically generates English or multilingual vocabulary card info
 You can download the latest version for your platform from the **Releases** page:
 
 **For Windows:**
-- `SuguAnki Setup X.X.X.exe` : Installer (Recommended)
+- `SuguAnki-Setup-X.X.X.exe` : Installer (Recommended)
 - `SuguAnki-X.X.X-win.zip` : Portable version (No installation required)
 
 **For Android:**
-- `SuguAnki-Android-vX.X.X.apk` : Install directly on your Android device
+- `SuguAnki-X.X.X.apk` : Install directly on your Android device
 
 ---
 
@@ -34,12 +34,20 @@ You can download the latest version for your platform from the **Releases** page
 4. Select your languages, type a word, and click "Generate card info with AI".
 5. Click "Add this card to Anki" to save the beautiful card directly to your deck!
 
+### 📷 Scanning Pages
+Create cards from a photo of a vocabulary book, textbook, or handout.
+1. Set the language you are learning, then click **Scan a Page** and choose a photo (you can also paste or drop images, and pick several pages at once). On Android, tap **Take Photo** or **Choose Image**.
+2. Check the words that were found, correct misread ones, and select the words you want. Words you highlighted or circled on the page can be selected with **Marked only**.
+3. Create the cards. One request to Gemini covers up to 5 words, and the meanings and example sentences on the page are used for the cards.
+4. Press **Review** to check or edit a card, or add all finished cards to Anki at once.
+
+*Images are sent to the Gemini API for reading. SuguAnki does not store them. HEIC photos can't be opened on Windows; use JPEG, PNG or WebP.*
+
 ### 📱 Android Specific Setup (AnkiDroid Integration)
 The Android app communicates directly with **AnkiDroid** installed on your device. No PC is required!
 1. Install **AnkiDroid** on your device from the Google Play Store.
 2. Open AnkiDroid, go to **Settings -> Advanced**, and enable **"AnkiDroid API"** (Enable third-party app integration).
-3. **Note:** Please create at least one Deck in AnkiDroid manually first, as decks cannot be created directly from SuguAnki on Android.
-4. Open the SuguAnki app and grant the requested database access permissions. Your generated cards will be saved directly to your AnkiDroid!
+3. Open the SuguAnki app and grant the requested database access permissions. Your generated cards will be saved directly to your AnkiDroid!
 
 ---
 
@@ -61,11 +69,11 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 **Releases（リリース）** ページから、お使いの端末に合わせた最新のファイルをダウンロードしてください。
 
 **Windowsをお使いの方:**
-- `SuguAnki Setup X.X.X.exe` : インストーラー版 (推奨)
+- `SuguAnki-Setup-X.X.X.exe` : インストーラー版 (推奨)
 - `SuguAnki-X.X.X-win.zip` : ポータブル版 (解凍するだけで使えます)
 
 **Androidをお使いの方:**
-- `SuguAnki-Android-vX.X.X.apk` : Android端末に直接インストールできます
+- `SuguAnki-X.X.X.apk` : Android端末に直接インストールできます
 
 ---
 
@@ -80,12 +88,20 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 4. 言語を選択して単語を入力し、「AIでカード情報を生成」をクリックします。
 5. 内容を確認して「このカードをAnkiに登録」を押せば、Ankiへの登録完了です！
 
+### 📷 ページのスキャン
+単語帳・教科書・プリントの写真からカードを作れます。
+1. 学ぶ言語を選んでから「**ページをスキャン**」を押し、写真を選びます（画像の貼り付け・ドラッグや、複数ページの同時選択もできます）。Android版では「**撮影する**」または「**画像を選ぶ**」を押します。
+2. 読み取った単語を確認し、読み間違いがあれば直して、カードにする単語を選びます。マーカーや丸を付けた単語は「**印つきだけ選択**」で選べます。
+3. カードを作ります。AIの利用は最大5語で1回分です。ページに載っている意味と例文がカードに使われます。
+4. 「**確認する**」で1枚ずつ確認・編集するか、できたカードをまとめてAnkiに登録します。
+
+*画像は読み取りのためGemini APIに送信されます。SuguAnkiには保存されません。Windows版ではHEIC形式の写真を開けないため、JPEG・PNG・WebPを使ってください。*
+
 ### 📱 Android版固有の設定 (AnkiDroidとの連携方法)
 Androidアプリは、端末にインストールされている **AnkiDroid** アプリと直接連携して動作します（PCは不要です）。
 1. お使いのAndroid端末に **AnkiDroid** をインストールします。
 2. AnkiDroidを開き、「**設定 -> 高度な設定**」から「**サードパーティアプリからのアクセス (AnkiDroid API を有効にする)**」をオンにします。
-3. **注意:** Android版SuguAnkiからはデッキの新規作成ができない仕様のため、あらかじめAnkiDroid上で登録先のデッキを作成しておいてください。
-4. SuguAnkiを開くとデータベースへのアクセス権限を求められるので「許可」します。これでAIが生成したカード情報が直接AnkiDroidに保存されるようになります！
+3. SuguAnkiを開くとデータベースへのアクセス権限を求められるので「許可」します。これでAIが生成したカード情報が直接AnkiDroidに保存されるようになります！
 
 ---
 

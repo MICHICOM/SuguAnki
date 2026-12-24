@@ -33,6 +33,9 @@ npm run bump 1.0.5
 3. フロントエンドの `packages/frontend/public/app.js` 内の `CURRENT_APP_VERSION` を `"v1.0.5"` に更新（無限アップデート防止）
 4. 変更をGitにステージングし、コミット（`chore(release): v1.0.5`）と Gitタグ（`v1.0.5`）をローカルに自動作成
 
+**【プレリリース版を出す場合】**
+`npm run bump 1.1.0-beta.1` のように `-beta.番号`（または `-alpha.番号`）を付けます。GitHub Releasesには「Pre-release」として下書きが作られ、アプリ設定の「プレリリース版のアップデートも許可する」をオンにした利用者にだけ配信されます。
+
 ---
 
 ### ステップ 2: 変更とタグをGitHubにプッシュする

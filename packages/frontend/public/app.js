@@ -117,7 +117,47 @@ const translations = {
     app_theme_label: "アプリテーマ",
     card_theme_label: "カード出力用CSS",
     allow_prerelease: "プレリリース版のアップデートも許可する",
-    add_cf_btn: "追加"
+    add_cf_btn: "追加",
+    api_key_tip_android: "キーはこの端末のアプリ内に保存されます。",
+    new_deck_btn_title: "新しいデッキを作成",
+    new_deck_placeholder: "例: English::LLM_Vocab",
+    pos_placeholder: "例: Noun, Verb",
+    article_placeholder: "例: das, la, el",
+    cf_placeholder: "例: Past Tense",
+    toast_cf_saved: "カスタムフィールド設定を保存しました",
+    toast_no_cards_generated: "Ankiにデータは送信されましたが、カードが生成されませんでした。Ankiのノートタイプ(基本など)のフィールド設定を確認してください。",
+    scan_btn: "ページをスキャン",
+    scan_camera_btn: "撮影する",
+    scan_pick_btn: "画像を選ぶ",
+    scan_tip: "単語帳やプリントの写真から単語を読み取ります。画像の貼り付けやドラッグもできます（画像はGemini APIに送信されます）。",
+    scan_tip_android: "単語帳やプリントの写真から単語を読み取ります（画像はGemini APIに送信されます）。",
+    scan_title: "スキャンした単語",
+    scan_clear: "リストを消す",
+    scan_clear_confirm: "未登録のカードが{n}枚あります。リストを消しますか？",
+    scan_select_all: "すべて選択",
+    scan_select_marked: "印つきだけ選択",
+    scan_generate: "選んだ{n}語のカードを作る（AI {m}回）",
+    scan_register: "できた{n}枚をまとめて登録",
+    scan_stop: "中断",
+    scan_stopping: "中断しています...",
+    scan_reading: "ページを読み取り中... ({i}/{n})",
+    scan_generating: "カードを作成中... ({i}/{n})",
+    scan_registering: "Ankiに登録中... ({i}/{n})",
+    scan_marked: "印つき",
+    scan_status_generating: "作成中",
+    scan_status_done: "確認する",
+    scan_status_error: "失敗",
+    scan_status_added: "登録済み",
+    scan_status_duplicate: "重複",
+    toast_scan_found: "{n}語を読み取りました。カードにする単語を選んでください。",
+    toast_scan_no_new: "新しい単語は見つかりませんでした。",
+    toast_scan_unreadable: "この画像は開けませんでした。JPEG・PNG・WebPの画像を使ってください。",
+    toast_scan_generated: "{n}枚のカードができました。内容を確認して登録してください。",
+    toast_scan_failed: "{n}語のカードを作れませんでした。もう一度「カードを作る」を押すと、失敗した分だけやり直せます。",
+    toast_scan_registered: "{n}枚を \"{name}\" に登録しました！",
+    toast_scan_duplicates: "（重複 {n}枚は登録していません）",
+    android_plugin_missing: "ネイティブプラグイン AnkiDroid が検出されませんでした。",
+    android_permission_denied: "AnkiDroidへのデータベースアクセス権限がありません。設定から許可してください。"
   },
   en: {
     app_lang_label: "System Language",
@@ -158,7 +198,7 @@ const translations = {
     field_gender: "Gender",
     gender_none: "None",
     gender_masc: "Masculine",
-    gender_fem: "Female",
+    gender_fem: "Feminine",
     gender_neuter: "Neuter",
     field_meaning: "Meaning",
     field_core: "Core Image",
@@ -204,7 +244,47 @@ const translations = {
     app_theme_label: "App Theme",
     card_theme_label: "Card Theme CSS",
     allow_prerelease: "Allow prerelease updates",
-    add_cf_btn: "Add"
+    add_cf_btn: "Add",
+    api_key_tip_android: "The key is stored inside the app on this device.",
+    new_deck_btn_title: "Create a new deck",
+    new_deck_placeholder: "e.g., English::LLM_Vocab",
+    pos_placeholder: "e.g., Noun, Verb",
+    article_placeholder: "e.g., das, la, el",
+    cf_placeholder: "e.g., Past Tense",
+    toast_cf_saved: "Custom field settings saved.",
+    toast_no_cards_generated: "The note was sent to Anki, but no card was generated. Please check the fields of your Anki note type (e.g. Basic).",
+    scan_btn: "Scan a Page",
+    scan_camera_btn: "Take Photo",
+    scan_pick_btn: "Choose Image",
+    scan_tip: "Reads words from a photo of a vocabulary book or handout. You can also paste or drop an image (images are sent to the Gemini API).",
+    scan_tip_android: "Reads words from a photo of a vocabulary book or handout (images are sent to the Gemini API).",
+    scan_title: "Scanned Words",
+    scan_clear: "Clear List",
+    scan_clear_confirm: "{n} card(s) have not been added to Anki yet. Clear the list?",
+    scan_select_all: "Select all",
+    scan_select_marked: "Marked only",
+    scan_generate: "Create cards for {n} word(s) (AI: {m} request(s))",
+    scan_register: "Add {n} finished card(s) to Anki",
+    scan_stop: "Stop",
+    scan_stopping: "Stopping...",
+    scan_reading: "Reading page... ({i}/{n})",
+    scan_generating: "Creating cards... ({i}/{n})",
+    scan_registering: "Adding to Anki... ({i}/{n})",
+    scan_marked: "Marked",
+    scan_status_generating: "Creating",
+    scan_status_done: "Review",
+    scan_status_error: "Failed",
+    scan_status_added: "Added",
+    scan_status_duplicate: "Duplicate",
+    toast_scan_found: "Found {n} word(s). Select the ones to turn into cards.",
+    toast_scan_no_new: "No new words were found.",
+    toast_scan_unreadable: "This image could not be opened. Please use a JPEG, PNG or WebP image.",
+    toast_scan_generated: "{n} card(s) are ready. Review them and add them to Anki.",
+    toast_scan_failed: "{n} card(s) could not be created. Press the create button again to retry only those.",
+    toast_scan_registered: "Added {n} card(s) to \"{name}\"!",
+    toast_scan_duplicates: " ({n} duplicate(s) skipped)",
+    android_plugin_missing: "The native AnkiDroid plugin was not found.",
+    android_permission_denied: "No permission to access the AnkiDroid database. Please allow it in the system settings."
   }
 };
 
@@ -255,6 +335,9 @@ document.addEventListener('DOMContentLoaded', () => {
     geminiConfigured: false,
     decks: [],
     currentData: null, // Holds the generated/modified word details
+    generating: false,
+    registering: false,
+    scanUi: null, // Page scan panel (scan.js)
     recentCards: JSON.parse(localStorage.getItem('suguanki_recent') || '[]'),
     appLang: localStorage.getItem('suguanki_app_lang') || 'ja',
   };
@@ -350,11 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
     targetLangSelect.value = savedTargetLang;
   }
   // Map retired model IDs saved by older versions to their current replacements
-  const legacyModelMap = {
-    'gemini-3.1-flash-lite': 'gemini-3.5-flash-lite',
-    'gemini-2.5-flash': 'gemini-3.5-flash-lite',
-    'gemini-3.5-flash': 'gemini-3.8-flash'
-  };
+  const legacyModelMap = SuguAnkiGemini.LEGACY_MODEL_MAP;
   let savedModel = localStorage.getItem('suguanki_model');
   if (savedModel && legacyModelMap[savedModel]) {
     savedModel = legacyModelMap[savedModel];
@@ -506,6 +585,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function applyLanguage(lang) {
     state.appLang = lang;
     appLangSelect.value = lang;
+    document.documentElement.lang = lang;
 
     // Update all static texts with data-i18n attributes
     document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -520,8 +600,18 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    // Update placeholders
-    wordInput.placeholder = translations[lang].word_placeholder;
+    // Android keeps the key in app storage, not in a .env file
+    if (isAndroidApp) {
+      document.querySelector('[data-i18n="api_key_tip"]').textContent = translations[lang].api_key_tip_android;
+    }
+
+    // Update placeholders and tooltips
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      el.placeholder = translations[lang][el.getAttribute('data-i18n-placeholder')];
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => {
+      el.title = translations[lang][el.getAttribute('data-i18n-title')];
+    });
 
     // Update language select option texts dynamically
     if (sourceLangSelect && targetLangSelect) {
@@ -562,6 +652,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateAnkiStatusUI(state.ankiConnected);
     updateGeminiStatusUI(state.geminiConfigured);
     renderRecentCards();
+    if (state.scanUi) state.scanUi.render();
   }
 
   appLangSelect.addEventListener('change', () => {
@@ -575,11 +666,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- API / Backend Interactions ---
   const ANKI_CONNECT_URL = 'http://127.0.0.1:8765';
-
-  // Hide the new deck button on Android
-  if (isAndroidApp) {
-    newDeckBtn.style.display = 'none';
-  }
 
   async function callAnkiConnect(action, params = {}) {
     if (isAndroidApp) {
@@ -667,7 +753,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (isAndroidApp) {
         const plugins = window.Capacitor.Plugins;
         if (!plugins || !plugins.AnkiDroid) {
-          throw new Error("ネイティブプラグイン AnkiDroid が検出されませんでした。");
+          throw new Error(translations[state.appLang].android_plugin_missing);
         }
         const { AnkiDroid } = plugins;
         let permStatus = await AnkiDroid.checkPermission();
@@ -675,7 +761,7 @@ document.addEventListener('DOMContentLoaded', () => {
           permStatus = await AnkiDroid.requestPermission();
         }
         if (!permStatus.granted) {
-          throw new Error("AnkiDroidへのデータベースアクセス権限がありません。設定から許可してください。");
+          throw new Error(translations[state.appLang].android_permission_denied);
         }
       }
 
@@ -781,10 +867,6 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast(translations[state.appLang].toast_anki_disconnected, 'error');
       return;
     }
-    if (isAndroidApp) {
-      alert("Android版ではアプリから直接デッキを作成できません。\nお手数ですが、一度 AnkiDroid アプリを開いてデッキを作成してから、再度お試しください。");
-      return;
-    }
     deckModal.classList.remove('hide');
     newDeckInput.value = '';
     newDeckInput.focus();
@@ -867,7 +949,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const input = document.createElement('input');
     input.type = 'text';
     input.value = val;
-    input.placeholder = '例: Past Tense';
+    input.placeholder = translations[state.appLang].cf_placeholder;
+    input.setAttribute('data-i18n-placeholder', 'cf_placeholder');
     input.className = 'cf-item-input';
     input.style.flex = '1';
 
@@ -926,7 +1009,7 @@ document.addEventListener('DOMContentLoaded', () => {
         delete config[langValue];
       }
       localStorage.setItem('suguanki_custom_fields_config', JSON.stringify(config));
-      showToast("カスタムフィールド設定を保存しました", "success");
+      showToast(translations[state.appLang].toast_cf_saved, 'success');
     });
   }
 
@@ -937,6 +1020,47 @@ document.addEventListener('DOMContentLoaded', () => {
     generateCustomFieldsCb.addEventListener('change', (e) => {
       localStorage.setItem('suguanki_enable_custom_fields', e.target.checked);
     });
+  }
+
+  function getCustomFieldsList(sourceLang) {
+    if (!generateCustomFieldsCb.checked) return [];
+    const value = getCustomFieldsConfig()[sourceLang] || '';
+    return value.split(',').map(s => s.trim()).filter(s => s);
+  }
+
+  // Calls Gemini directly on Android, or through the local backend on desktop.
+  // action: 'generate' | 'generateBatch' | 'scan' (same names as in gemini.js)
+  async function callGemini(action, params) {
+    const request = { model: modelSelect.value, ...params };
+    if (isAndroidApp) {
+      const apiKey = localStorage.getItem('suguanki_gemini_api_key');
+      if (!apiKey) throw new Error("API Key is missing from localStorage");
+      return SuguAnkiGemini[action]({ apiKey, ...request });
+    }
+
+    const endpoints = { generate: '/api/generate', generateBatch: '/api/generate-batch', scan: '/api/scan' };
+    const response = await fetch(endpoints[action], {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request),
+    });
+    if (!response.ok) {
+      const errJson = await response.json().catch(() => ({}));
+      throw new Error(errJson.error || `Server returned HTTP ${response.status}`);
+    }
+    return response.json();
+  }
+
+  function isQuotaError(error) {
+    return /HTTP 429/.test(error.message);
+  }
+
+  function showGeminiError(error) {
+    // Free tier quota exceeded: suggest waiting or switching models
+    const hint = isQuotaError(error) ? translations[state.appLang].toast_quota_exceeded + '\n' : '';
+    showToast(hint + error.message, 'error');
   }
 
   // Generate Vocab Card Action
@@ -951,6 +1075,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Toggle loading UI
+    state.generating = true;
     generateBtn.disabled = true;
     generateBtnText.textContent = translations[state.appLang].generating;
     generateSpinner.classList.remove('hide');
@@ -960,164 +1085,53 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const sourceLang = sourceLangSelect.value;
       const targetLang = targetLangSelect.value;
-      const model = modelSelect.value;
-      let parsedData = null;
-
-      const includeCustomFields = generateCustomFieldsCb.checked;
-      let customFieldsList = [];
-      if (includeCustomFields) {
-        const config = getCustomFieldsConfig();
-        if (config[sourceLang]) {
-          customFieldsList = config[sourceLang].split(',').map(s => s.trim()).filter(s => s);
-        }
-      }
-
-      if (isAndroidApp) {
-        // Android: Direct fetch to Gemini API
-        const apiKey = localStorage.getItem('suguanki_gemini_api_key');
-        if (!apiKey) throw new Error("API Key is missing from localStorage");
-        
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-        // "Auto-detect" is a UI value, not a language name: describe it for the prompt
-        const promptSourceLang = sourceLang === 'Auto-detect' ? 'its original language (detect it automatically)' : sourceLang;
-        let prompt = `Analyze the vocabulary word, phrase, or idiom: "${word}" in ${promptSourceLang}.
-You must return the dictionary base form (原型) of the expression in ${promptSourceLang} (if it's an idiom or phrasal verb, return its standard base form, e.g., 'kick the bucket', 'look forward to'), its part of speech (品詞) in ${promptSourceLang} (e.g., Idiom, Phrasal Verb, Noun, Verb, etc.), its pronunciation (発音記号) in IPA format, its meaning in ${targetLang}, the core image/essence (コアイメージ) of the expression in ${targetLang} (keep it concise and clear), the etymology/word origin (語源) of the expression in ${targetLang} (explain prefixes, roots, or origin briefly. If it is a compound word (合成語), explicitly state so and briefly explain its parts. If not applicable or unknown, explicitly state "不明" (Unknown) and provide a very brief explanation. Do not output a single character or empty parentheses), and a helpful example sentence in ${promptSourceLang} with its translation in ${targetLang}. If the expression has conjugations, declensions, or plural forms, provide an HTML table showing them.`;
-
-        const properties = {
-          baseForm: { type: "STRING" },
-          partOfSpeech: { type: "STRING", description: `The part of speech in ${promptSourceLang} (e.g., if German, use Substantiv).` },
-          pronunciation: { type: "STRING" },
-          gender: { type: "STRING" },
-          article: { type: "STRING" },
-          meaning: { type: "STRING" },
-          coreImage: { type: "STRING" },
-          etymology: { type: "STRING" },
-          inflectionTable: { type: "STRING", description: "A simple HTML table of conjugations, declensions, or plural forms if applicable. Otherwise an empty string." },
-          exampleSentence: {
-            type: "OBJECT",
-            properties: { original: { type: "STRING" }, translation: { type: "STRING" } },
-            required: ["original", "translation"]
-          }
-        };
-
-        const required = ["baseForm", "partOfSpeech", "pronunciation", "gender", "article", "meaning", "coreImage", "etymology", "inflectionTable", "exampleSentence"];
-
-        if (customFieldsList.length > 0) {
-          prompt += `\nAdditionally, please extract and provide values for the following custom fields: ${customFieldsList.join(", ")}. IMPORTANT: If a field is not applicable to the word (e.g., past tense for a noun), you MUST return an empty string ("") as the value.`;
-          properties.customFields = {
-            type: "ARRAY",
-            items: {
-              type: "OBJECT",
-              properties: {
-                fieldName: { type: "STRING" },
-                value: { type: "STRING", description: "Leave as empty string if not applicable." }
-              },
-              required: ["fieldName", "value"]
-            }
-          };
-          required.push("customFields");
-        }
-
-        const payload = {
-          contents: [ { parts: [ { text: prompt } ] } ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "OBJECT",
-              properties,
-              required
-            }
-          }
-        };
-
-        const response = await fetch(geminiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify(payload),
-        });
-
-        if (!response.ok) {
-          const errText = await response.text();
-          let detail = errText;
-          try {
-            const errJson = JSON.parse(errText);
-            if (errJson.error && errJson.error.message) detail = errJson.error.message;
-          } catch (e) { /* not JSON: keep raw text */ }
-          throw new Error(`Gemini API returned HTTP ${response.status}: ${detail}`);
-        }
-
-        const resData = await response.json();
-        parsedData = extractGeminiJson(resData);
-      } else {
-        // Windows: Use local backend proxy
-        const payload = {
-          word,
-          sourceLang,
-          targetLang,
-          model,
-          customFieldsList
-        };
-
-        const response = await fetch('/api/generate', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(payload),
-        });
-
-        if (!response.ok) {
-          const errJson = await response.json().catch(() => ({}));
-          throw new Error(errJson.error || `Server returned HTTP ${response.status}`);
-        }
-
-        parsedData = await response.json();
-      }
+      const parsedData = await callGemini('generate', {
+        word, sourceLang, targetLang, customFieldsList: getCustomFieldsList(sourceLang)
+      });
 
       if (!parsedData || typeof parsedData !== 'object' || !parsedData.exampleSentence) {
         throw new Error('Gemini returned an incomplete result. Please try again.');
       }
 
+      // Card labels stay in the language the card was generated for,
+      // even if the language selector is changed afterwards
+      parsedData.targetLang = targetLang;
       state.currentData = parsedData;
       showToast(translations[state.appLang].toast_gen_complete, 'success');
-
-      // Populate card editing values
-      populateFieldsEditor(parsedData);
-      updatePreview(parsedData);
-
-      previewPlaceholder.classList.add('hide');
-      previewContent.classList.remove('hide');
     } catch (error) {
-      let message = error.message;
-      if (/HTTP 429/.test(message)) {
-        // Free tier quota exceeded: suggest waiting or switching models
-        message = translations[state.appLang].toast_quota_exceeded + '\n' + message;
-      }
-      showToast(message, 'error');
+      showGeminiError(error);
     } finally {
+      state.generating = false;
+      // Show the new card, or bring back the previous one if generation failed
+      if (state.currentData) showCard(state.currentData);
       generateBtn.disabled = false;
       generateBtnText.textContent = translations[state.appLang].generate_btn;
       generateSpinner.classList.add('hide');
     }
   });
 
-  // Extract the JSON object from a Gemini generateContent response
-  function extractGeminiJson(resData) {
-    const candidate = resData && resData.candidates && resData.candidates[0];
-    if (!candidate) {
-      const blockReason = resData && resData.promptFeedback && resData.promptFeedback.blockReason;
-      throw new Error(blockReason ? `Gemini blocked the request (${blockReason})` : 'Invalid response structure from Gemini API');
-    }
-    const parts = (candidate.content && candidate.content.parts) || [];
-    // Skip thought parts and join every text part
-    const text = parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
-    if (!text) {
-      throw new Error(`Gemini returned no content (finishReason: ${candidate.finishReason || 'unknown'})`);
-    }
-    try {
-      return JSON.parse(text);
-    } catch (e) {
-      throw new Error(`Failed to parse Gemini response as JSON (finishReason: ${candidate.finishReason || 'unknown'})`);
+  // Show a card in the preview and the field editor
+  function showCard(data) {
+    state.currentData = data;
+    populateFieldsEditor(data);
+    updatePreview(data);
+    previewPlaceholder.classList.add('hide');
+    previewContent.classList.remove('hide');
+    state.scanUi.render(); // highlights the opened card
+    scrollToPreview();
+  }
+
+  function clearCard() {
+    previewPlaceholder.classList.remove('hide');
+    previewContent.classList.add('hide');
+    state.currentData = null;
+  }
+
+  // In the single-column layout the preview can end up below the visible area
+  function scrollToPreview() {
+    if (!window.matchMedia('(max-width: 900px)').matches) return;
+    if (previewContent.getBoundingClientRect().top > window.innerHeight / 2) {
+      previewContent.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
@@ -1192,97 +1206,108 @@ You must return the dictionary base form (原型) of the expression in ${promptS
     });
   });
 
-  // Register to Anki
-  addToAnkiBtn.addEventListener('click', async () => {
-    if (!state.currentData) return;
+  // Returns the selected deck, or null after telling the user what is missing
+  function getTargetDeck() {
     if (!state.ankiConnected) {
       showToast(translations[state.appLang].toast_anki_disconnected, 'error');
-      return;
+      return null;
     }
-
-    const deckName = deckSelect.value;
-    if (!deckName) {
+    if (!deckSelect.value) {
       showToast(translations[state.appLang].toast_select_deck, 'error');
-      return;
+      return null;
+    }
+    return deckSelect.value;
+  }
+
+  // Registering and generating a card must not overlap: both replace the current card
+  function setRegistering(registering) {
+    state.registering = registering;
+    addToAnkiBtn.disabled = registering;
+    generateBtn.disabled = registering || state.generating;
+  }
+
+  // Add one card to Anki and to the recent list
+  async function registerCard(data, deckName) {
+    const { baseForm, meaning } = data;
+    const fields = { Front: generateFrontHtml(data), Back: generateBackHtml(data) };
+    const modelName = 'SuguAnki Basic';
+
+    // On Android the native plugin picks the note type itself and only supports
+    // deckNames / createDeck / addNote, so the note type setup is desktop-only.
+    const models = isAndroidApp ? null : await callAnkiConnect('modelNames');
+    if (!isAndroidApp && (!models || !models.includes(modelName))) {
+      await callAnkiConnect('createModel', {
+        modelName,
+        inOrderFields: ["Front", "Back"],
+        css: ".card {\n font-family: arial;\n font-size: 20px;\n text-align: center;\n color: black;\n background-color: white;\n}\n",
+        isCloze: false,
+        cardTemplates: [
+          {
+            Name: "Card 1",
+            Front: "{{Front}}",
+            Back: "{{FrontSide}}\n<hr id=answer>\n{{Back}}"
+          }
+        ]
+      });
     }
 
-    addToAnkiBtn.disabled = true;
-    
-    // Construct Card HTML
-    const frontText = generateFrontHtml(state.currentData);
-    const backHtml = generateBackHtml(state.currentData);
+    const res = await callAnkiConnect('addNote', {
+      note: {
+        deckName,
+        modelName,
+        fields,
+        options: {
+          allowDuplicate: false,
+        },
+        tags: ['SuguAnki']
+      }
+    });
 
+    if (res && res.result === null) {
+      throw new Error(res.error);
+    }
+
+    saveToRecent(baseForm, meaning, deckName);
+    return { cardGenerated: !(res && res.cardsGenerated === 0) };
+  }
+
+  // Register to Anki
+  addToAnkiBtn.addEventListener('click', async () => {
+    if (!state.currentData || state.generating) return;
+    const deckName = getTargetDeck();
+    if (!deckName) return;
+
+    const data = state.currentData;
+    setRegistering(true);
     try {
-      // Always use SuguAnki Basic by default
-      let targetModel = 'SuguAnki Basic';
-      let targetFields = { front: 'Front', back: 'Back' };
-
-      // On Android the native plugin picks the note type itself and only supports
-      // deckNames / createDeck / addNote, so the note type setup is desktop-only.
-      const models = isAndroidApp ? null : await callAnkiConnect('modelNames');
-      if (!isAndroidApp && (!models || !models.includes(targetModel))) {
-        await callAnkiConnect('createModel', {
-          modelName: targetModel,
-          inOrderFields: ["Front", "Back"],
-          css: ".card {\n font-family: arial;\n font-size: 20px;\n text-align: center;\n color: black;\n background-color: white;\n}\n",
-          isCloze: false,
-          cardTemplates: [
-            {
-              Name: "Card 1",
-              Front: "{{Front}}",
-              Back: "{{FrontSide}}\n<hr id=answer>\n{{Back}}"
-            }
-          ]
-        });
-      }
-
-      const noteParams = {
-        note: {
-          deckName,
-          modelName: targetModel,
-          fields: {
-            [targetFields.front]: frontText,
-            [targetFields.back]: backHtml
-          },
-          options: {
-            allowDuplicate: false,
-          },
-          tags: ['SuguAnki']
-        }
-      };
-
-      const res = await callAnkiConnect('addNote', noteParams);
-      
-      if (res && res.result === null) {
-        throw new Error(res.error);
-      }
-      
-      if (res && res.cardsGenerated === 0) {
-        showToast("Ankiにデータは送信されましたが、カードが生成されませんでした。Ankiのノートタイプ(基本など)のフィールド設定を確認してください。", 'error');
-      } else {
+      const { cardGenerated } = await registerCard(data, deckName);
+      if (cardGenerated) {
         showToast(translations[state.appLang].toast_add_success.replace('{name}', deckName), 'success');
+      } else {
+        showToast(translations[state.appLang].toast_no_cards_generated, 'error');
       }
-      
-      // Save to recent list
-      saveToRecent(state.currentData.baseForm, state.currentData.meaning, deckName);
-      
-      // Clear input and reset preview
-      wordInput.value = '';
-      previewPlaceholder.classList.remove('hide');
-      previewContent.classList.add('hide');
-      state.currentData = null;
-      wordInput.focus();
+
+      const isScannedCard = state.scanUi.markAdded(data);
+      // Clear input and reset preview, unless another scanned card was opened meanwhile
+      if (state.currentData === data) clearCard();
+      if (!isScannedCard) {
+        wordInput.value = '';
+        wordInput.focus();
+      }
     } catch (error) {
       showToast(translations[state.appLang].toast_add_error + error.message, 'error');
     } finally {
-      addToAnkiBtn.disabled = false;
+      setRegistering(false);
     }
   });
 
   // Keyboard shortcut to add card (Ctrl+Enter or Cmd+Enter)
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      if (state.currentData && !addToAnkiBtn.disabled && !deckModal.classList.contains('hide') === false) {
+      // Only register the card the user can actually see
+      const cardVisible = state.currentData && !previewContent.classList.contains('hide');
+      const modalOpen = document.querySelector('.modal-overlay:not(.hide)');
+      if (cardVisible && !modalOpen && !addToAnkiBtn.disabled) {
         e.preventDefault();
         addToAnkiBtn.click();
       }
@@ -1501,8 +1526,7 @@ You must return the dictionary base form (原型) of the expression in ${promptS
     const showPronunciation = data.pronunciation && data.pronunciation.trim() !== '';
     const genderClass = getGenderClass(data.gender);
     
-    const targetLang = targetLangSelect ? targetLangSelect.value : 'English';
-    const labels = cardSubtitles[targetLang] || cardSubtitles['English'];
+    const labels = cardSubtitles[data.targetLang] || cardSubtitles['English'];
 
     let customFieldsHtml = '';
     if (data.customFields && Array.isArray(data.customFields)) {
@@ -1718,7 +1742,7 @@ You must return the dictionary base form (原型) of the expression in ${promptS
   }
 
   // --- Android Auto Updater ---
-  const CURRENT_APP_VERSION = "v1.0.6"; // Update this when releasing a new version
+  const CURRENT_APP_VERSION = "v1.1.0"; // Update this when releasing a new version
   
   async function checkForAndroidUpdate() {
     if (!isAndroidApp) return;
@@ -1792,6 +1816,25 @@ You must return the dictionary base form (原型) of the expression in ${promptS
       showToast(translations[state.appLang].update_error + e.message, "error");
     }
   }
+
+  // Page scan panel
+  state.scanUi = SuguAnkiScan.init({
+    state,
+    isAndroidApp,
+    t: (key, vars = {}) => translations[state.appLang][key].replace(/\{(\w+)\}/g, (match, name) => (name in vars ? vars[name] : match)),
+    getSourceLang: () => sourceLangSelect.value,
+    getTargetLang: () => targetLangSelect.value,
+    getCustomFieldsList,
+    callGemini,
+    isQuotaError,
+    showGeminiError,
+    showToast,
+    showCard,
+    clearCard,
+    getTargetDeck,
+    registerCard,
+    setRegistering
+  });
 
   // Initialize Status checks (must run after every declaration above;
   // calling it earlier hits the temporal dead zone of isAndroidApp etc.)

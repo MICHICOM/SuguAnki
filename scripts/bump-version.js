@@ -9,8 +9,9 @@ if (!newVersion) {
 }
 
 // 簡易的なセマンティックバージョンのバリデーション
-if (!/^\d+\.\d+\.\d+$/.test(newVersion)) {
-  console.error('Error: Invalid version format. Use X.Y.Z (e.g. 1.0.4)');
+// プレリリース版は X.Y.Z-beta.N の形式で指定する
+if (!/^\d+\.\d+\.\d+(-(alpha|beta)\.\d+)?$/.test(newVersion)) {
+  console.error('Error: Invalid version format. Use X.Y.Z or X.Y.Z-beta.N (e.g. 1.0.4, 1.1.0-beta.1)');
   process.exit(1);
 }
 
