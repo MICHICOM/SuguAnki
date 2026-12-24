@@ -45,9 +45,10 @@ window.SuguAnkiScan = (() => {
     const cameraInput = $('scan-camera-input');
     const fileInput = $('scan-file-input');
 
-    // Item: { word, meaning, example, marked, sourceLang, checked, status, data }
+    // Item: { word, meaning, example, marked, sourceLang, checked, status, data, lookedUp, inAnki }
     // status: new -> generating -> done | error, done -> added | duplicate
     // data: the generated card, the same object the field editor modifies
+    // lookedUp/inAnki: whether Anki was searched for the word, and whether it has a card
     let items = loadItems();
     let progress = null; // { key, i, n, canStop } while something is running
     let stopRequested = false;
@@ -91,6 +92,30 @@ window.SuguAnkiScan = (() => {
       return batches;
     }
 
+    // Already in Anki: only selected one by one, to not spend requests by accident
+    const isSkipped = item => needsCard(item) && !!item.inAnki;
+
+    // Deselects words that already have a card in Anki and returns how many there were.
+    // Each word is looked up once, so the user can select it again.
+    async function skipRegistered(targets) {
+      const pending = targets.filter(item => !item.lookedUp);
+      if (!state.ankiConnected || pending.length === 0) return 0;
+      let skipped = 0;
+      for (const sourceLang of new Set(pending.map(item => item.sourceLang))) {
+        const group = pending.filter(item => item.sourceLang === sourceLang);
+        const registered = await app.findRegistered(group.map(item => item.word), sourceLang);
+        if (!registered) break;
+        group.forEach(item => {
+          item.lookedUp = true;
+          if (!registered.has(item.word)) return;
+          item.inAnki = true;
+          item.checked = false;
+          skipped++;
+        });
+      }
+      return skipped;
+    }
+
     // --- Rendering ---
     function update() {
       saveItems();
@@ -119,12 +144,14 @@ window.SuguAnkiScan = (() => {
       [cameraInput, fileInput, $('scan-camera-btn'), $('scan-pick-btn'), $('scan-clear-btn')].forEach(el => { el.disabled = busy; });
 
       const selectable = items.filter(item => !isFinished(item));
-      const checked = selectable.filter(item => item.checked);
+      const inBulk = selectable.filter(item => !isSkipped(item));
+      const checkedInBulk = inBulk.filter(item => item.checked);
+      const anyChecked = selectable.some(item => item.checked);
       $('scan-toolbar').classList.toggle('hide', selectable.length === 0);
-      selectAll.checked = selectable.length > 0 && checked.length === selectable.length;
-      selectAll.indeterminate = checked.length > 0 && checked.length < selectable.length;
+      selectAll.checked = inBulk.length > 0 && checkedInBulk.length === inBulk.length;
+      selectAll.indeterminate = anyChecked && !selectAll.checked;
       selectAll.disabled = markedBtn.disabled = busy;
-      markedBtn.classList.toggle('hide', !selectable.some(item => item.marked));
+      markedBtn.classList.toggle('hide', !inBulk.some(item => item.marked));
 
       const generating = toGenerate();
       generateBtn.textContent = t('scan_generate', { n: generating.length, m: makeBatches(generating).length });
@@ -161,6 +188,7 @@ window.SuguAnkiScan = (() => {
       });
 
       const text = element('div', 'scan-item-text');
+      const status = renderStatus(item);
       if (needsCard(item)) {
         // Misread words can be corrected before spending a request on them
         const input = document.createElement('input');
@@ -169,6 +197,8 @@ window.SuguAnkiScan = (() => {
         input.disabled = !!progress;
         input.addEventListener('input', () => {
           item.word = input.value;
+          if (item.inAnki) status.remove(); // was about the previous spelling
+          item.lookedUp = item.inAnki = false;
           saveItems();
           renderControls();
         });
@@ -180,17 +210,22 @@ window.SuguAnkiScan = (() => {
       if (meaning) text.append(element('div', 'scan-item-meaning', meaning));
 
       row.append(checkbox, text);
-      if (item.status === 'done') {
-        const openBtn = element('button', 'scan-link-btn', t('scan_status_done'));
+      if (status) row.append(status);
+      return row;
+    }
+
+    function renderStatus(item) {
+      // Duplicates can be opened too, to add them anyway
+      if (item.status === 'done' || item.status === 'duplicate') {
+        const openBtn = element('button', 'scan-link-btn', t(`scan_status_${item.status}`));
         openBtn.type = 'button';
         openBtn.addEventListener('click', () => openItem(item));
-        row.append(openBtn);
-      } else if (item.status !== 'new') {
-        row.append(element('span', `scan-item-status ${item.status}`, t(`scan_status_${item.status}`)));
-      } else if (item.marked) {
-        row.append(element('span', 'scan-item-status', t('scan_marked')));
+        return openBtn;
       }
-      return row;
+      if (item.status !== 'new') return element('span', `scan-item-status ${item.status}`, t(`scan_status_${item.status}`));
+      if (item.inAnki) return element('span', 'scan-item-status', t('scan_in_anki'));
+      if (item.marked) return element('span', 'scan-item-status', t('scan_marked'));
+      return null;
     }
 
     function openItem(item) {
@@ -225,7 +260,8 @@ window.SuguAnkiScan = (() => {
 
       const sourceLang = app.getSourceLang();
       const known = new Set(items.map(item => `${item.sourceLang}\n${item.word.trim().toLowerCase()}`));
-      let found = 0;
+      const newItems = [];
+      let skipped = 0;
       let failed = false;
 
       await run('scan_reading', files.length, files.length > 1, async setProgress => {
@@ -246,9 +282,11 @@ window.SuguAnkiScan = (() => {
               const key = `${sourceLang}\n${entry.word.toLowerCase()}`;
               if (known.has(key)) return;
               known.add(key);
-              items.push({ ...entry, sourceLang, checked: true, status: 'new', data: null });
-              found++;
+              const item = { ...entry, sourceLang, checked: true, status: 'new', data: null };
+              items.push(item);
+              newItems.push(item);
             });
+            skipped += await skipRegistered(newItems);
             update();
           } catch (error) {
             app.showGeminiError(error);
@@ -260,15 +298,28 @@ window.SuguAnkiScan = (() => {
 
       // Keep the error message visible if something went wrong
       if (failed) return;
-      app.showToast(found ? t('toast_scan_found', { n: found }) : t('toast_scan_no_new'), found ? 'success' : 'info');
+      const found = newItems.length;
+      const note = skipped ? `\n${t('toast_scan_skipped', { n: skipped })}` : '';
+      app.showToast(found ? t('toast_scan_found', { n: found }) + note : t('toast_scan_no_new'), found ? 'success' : 'info');
       if (found) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     async function generateCards() {
-      const targets = toGenerate();
-      if (targets.length === 0 || progress) return;
+      if (toGenerate().length === 0 || progress) return;
       if (!state.geminiConfigured) {
         app.showToast(t('toast_gemini_key_required'), 'warning');
+        return;
+      }
+
+      // Words scanned while Anki was closed, or corrected since
+      let skipped = 0;
+      if (state.ankiConnected && toGenerate().some(item => !item.lookedUp)) {
+        await run('scan_checking', 0, false, async () => { skipped = await skipRegistered(toGenerate()); });
+      }
+      const skippedNote = skipped ? t('toast_scan_skipped', { n: skipped }) : '';
+      const targets = toGenerate();
+      if (targets.length === 0) {
+        app.showToast(skippedNote, 'info');
         return;
       }
 
@@ -294,7 +345,7 @@ window.SuguAnkiScan = (() => {
             });
             batch.forEach((item, index) => {
               if (cards[index]) {
-                item.data = { ...cards[index], targetLang };
+                item.data = { ...cards[index], targetLang, allowDuplicate: !!item.inAnki };
                 item.status = 'done';
                 done++;
               } else {
@@ -316,7 +367,7 @@ window.SuguAnkiScan = (() => {
 
       if (lastError) app.showGeminiError(lastError);
       else if (failed) app.showToast(t('toast_scan_failed', { n: failed }), 'error');
-      else if (done) app.showToast(t('toast_scan_generated', { n: done }), 'success');
+      else if (done) app.showToast(t('toast_scan_generated', { n: done }) + (skippedNote && `\n${skippedNote}`), 'success');
     }
 
     async function registerCards() {
@@ -342,7 +393,7 @@ window.SuguAnkiScan = (() => {
               finish(targets[i], 'added');
               added++;
             } catch (error) {
-              if (/duplicate/i.test(error.message)) {
+              if (app.isDuplicateError(error)) {
                 finish(targets[i], 'duplicate');
                 duplicates++;
               } else {
@@ -421,11 +472,11 @@ window.SuguAnkiScan = (() => {
     });
 
     selectAll.addEventListener('change', () => {
-      items.filter(item => !isFinished(item)).forEach(item => { item.checked = selectAll.checked; });
+      items.filter(item => !isFinished(item)).forEach(item => { item.checked = selectAll.checked && !isSkipped(item); });
       update();
     });
     markedBtn.addEventListener('click', () => {
-      items.filter(item => !isFinished(item)).forEach(item => { item.checked = item.marked; });
+      items.filter(item => !isFinished(item)).forEach(item => { item.checked = item.marked && !isSkipped(item); });
       update();
     });
     $('scan-stop-btn').addEventListener('click', () => {

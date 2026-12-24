@@ -43,6 +43,11 @@ Create cards from a photo of a vocabulary book, textbook, or handout.
 
 *Images are sent to the Gemini API for reading. SuguAnki does not store them. HEIC photos can't be opened on Windows; use JPEG, PNG or WebP.*
 
+### 🔁 Words Already in Anki
+While connected to Anki, SuguAnki looks for cards it made earlier before asking the AI, so you don't spend your quota on words you already have.
+- **Typing a word:** you are asked whether to create another card.
+- **Scanning a page:** those words are labeled **In Anki** and deselected. Select them again if you still want a new card.
+
 ### 📱 Android Specific Setup (AnkiDroid Integration)
 The Android app communicates directly with **AnkiDroid** installed on your device. No PC is required!
 1. Install **AnkiDroid** on your device from the Google Play Store.
@@ -96,6 +101,11 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 4. 「**確認する**」で1枚ずつ確認・編集するか、できたカードをまとめてAnkiに登録します。
 
 *画像は読み取りのためGemini APIに送信されます。SuguAnkiには保存されません。Windows版ではHEIC形式の写真を開けないため、JPEG・PNG・WebPを使ってください。*
+
+### 🔁 登録済みの単語の確認
+Ankiに接続していれば、AIを使う前に、SuguAnkiで作ったカードが既にあるかを調べます。同じ単語に利用枠を使わずに済みます。
+- **単語を入力したとき:** もう一度カードを作るかどうかを確認します。
+- **ページをスキャンしたとき:** 登録済みの単語に「**Ankiにあり**」と表示し、選択から外します。作り直したい場合は、選び直してください。
 
 ### 📱 Android版固有の設定 (AnkiDroidとの連携方法)
 Androidアプリは、端末にインストールされている **AnkiDroid** アプリと直接連携して動作します（PCは不要です）。

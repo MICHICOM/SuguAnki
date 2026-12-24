@@ -149,6 +149,11 @@ const translations = {
     scan_status_error: "失敗",
     scan_status_added: "登録済み",
     scan_status_duplicate: "重複",
+    scan_checking: "Ankiに登録済みか確認中...",
+    scan_in_anki: "Ankiにあり",
+    toast_scan_skipped: "{n}語はAnkiに登録済みのため、選択から外しました。",
+    confirm_generate_registered: "「{word}」はAnkiに登録済みです。\n意味: {meaning}\n\nもう一度カードを作りますか？",
+    confirm_add_duplicate: "「{word}」のカードはAnkiに登録済みです。もう1枚登録しますか？",
     toast_scan_found: "{n}語を読み取りました。カードにする単語を選んでください。",
     toast_scan_no_new: "新しい単語は見つかりませんでした。",
     toast_scan_unreadable: "この画像は開けませんでした。JPEG・PNG・WebPの画像を使ってください。",
@@ -276,6 +281,11 @@ const translations = {
     scan_status_error: "Failed",
     scan_status_added: "Added",
     scan_status_duplicate: "Duplicate",
+    scan_checking: "Checking which words are already in Anki...",
+    scan_in_anki: "In Anki",
+    toast_scan_skipped: "{n} word(s) are already in Anki and were deselected.",
+    confirm_generate_registered: "\"{word}\" is already in Anki.\nMeaning: {meaning}\n\nCreate another card?",
+    confirm_add_duplicate: "A card for \"{word}\" is already in Anki. Add another one?",
     toast_scan_found: "Found {n} word(s). Select the ones to turn into cards.",
     toast_scan_no_new: "No new words were found.",
     toast_scan_unreadable: "This image could not be opened. Please use a JPEG, PNG or WebP image.",
@@ -683,6 +693,8 @@ document.addEventListener('DOMContentLoaded', () => {
             fields: params.note.fields
           });
           return result;
+        } else if (action === 'findNotes') {
+          return (await AnkiDroid.findNotes({ query: params.query })).notes;
         } else if (action === 'modelNames') {
           return ['SuguAnki', 'Basic', '基本'];
         } else if (action === 'createModel') {
@@ -717,6 +729,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         throw error;
       }
+    }
+  }
+
+  // HTML of all fields of each note matching a search in Anki's browser syntax
+  async function searchNotes(query) {
+    const result = await callAnkiConnect('findNotes', { query });
+    if (isAndroidApp || result.length === 0) return result;
+    const notes = await callAnkiConnect('notesInfo', { notes: result });
+    return notes.map(note => Object.values(note.fields).map(field => field.value).join(''));
+  }
+
+  // Words that already have a card, as a Map (see registered.js), or null if Anki can't be
+  // searched. The lookup is a convenience, so that is not reported as an error.
+  async function findRegistered(words, sourceLang) {
+    if (!state.ankiConnected) return null;
+    try {
+      return await SuguAnkiRegistered.find(searchNotes, words, sourceLang);
+    } catch (error) {
+      console.warn('Failed to look up registered words:', error);
+      return null;
     }
   }
 
@@ -1022,6 +1054,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Translated text with {name} placeholders filled in
+  function t(key, vars = {}) {
+    return translations[state.appLang][key].replace(/\{(\w+)\}/g, (match, name) => (name in vars ? vars[name] : match));
+  }
+
   function getCustomFieldsList(sourceLang) {
     if (!generateCustomFieldsCb.checked) return [];
     const value = getCustomFieldsConfig()[sourceLang] || '';
@@ -1085,6 +1122,9 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const sourceLang = sourceLangSelect.value;
       const targetLang = targetLangSelect.value;
+      const registered = (await findRegistered([word], sourceLang))?.get(word);
+      if (registered && !confirm(t('confirm_generate_registered', { word, meaning: registered[0].meaning }))) return;
+
       const parsedData = await callGemini('generate', {
         word, sourceLang, targetLang, customFieldsList: getCustomFieldsList(sourceLang)
       });
@@ -1096,6 +1136,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Card labels stay in the language the card was generated for,
       // even if the language selector is changed afterwards
       parsedData.targetLang = targetLang;
+      parsedData.allowDuplicate = !!registered; // already confirmed above
       state.currentData = parsedData;
       showToast(translations[state.appLang].toast_gen_complete, 'success');
     } catch (error) {
@@ -1226,9 +1267,22 @@ document.addEventListener('DOMContentLoaded', () => {
     generateBtn.disabled = registering || state.generating;
   }
 
-  // Add one card to Anki and to the recent list
+  function isDuplicateError(error) {
+    return /duplicate/i.test(error.message);
+  }
+
+  // Add one card to Anki and to the recent list.
+  // Fails with a duplicate error if the card exists, unless data.allowDuplicate is set.
   async function registerCard(data, deckName) {
     const { baseForm, meaning } = data;
+    const allowDuplicate = !!data.allowDuplicate;
+    if (isAndroidApp && !allowDuplicate) {
+      // AnkiDroid adds duplicates without an error, so apply the rule desktop Anki uses
+      const cards = (await findRegistered([baseForm]))?.get(baseForm) || [];
+      if (cards.some(card => card.word === baseForm.trim() && card.article === (data.article || '').trim())) {
+        throw new Error('duplicate');
+      }
+    }
     const fields = { Front: generateFrontHtml(data), Back: generateBackHtml(data) };
     const modelName = 'SuguAnki Basic';
 
@@ -1257,7 +1311,7 @@ document.addEventListener('DOMContentLoaded', () => {
         modelName,
         fields,
         options: {
-          allowDuplicate: false,
+          allowDuplicate,
         },
         tags: ['SuguAnki']
       }
@@ -1280,7 +1334,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const data = state.currentData;
     setRegistering(true);
     try {
-      const { cardGenerated } = await registerCard(data, deckName);
+      let result;
+      try {
+        result = await registerCard(data, deckName);
+      } catch (error) {
+        if (!isDuplicateError(error)) throw error;
+        if (!confirm(t('confirm_add_duplicate', { word: data.baseForm }))) return;
+        data.allowDuplicate = true;
+        result = await registerCard(data, deckName);
+      }
+      const { cardGenerated } = result;
       if (cardGenerated) {
         showToast(translations[state.appLang].toast_add_success.replace('{name}', deckName), 'success');
       } else {
@@ -1821,11 +1884,13 @@ document.addEventListener('DOMContentLoaded', () => {
   state.scanUi = SuguAnkiScan.init({
     state,
     isAndroidApp,
-    t: (key, vars = {}) => translations[state.appLang][key].replace(/\{(\w+)\}/g, (match, name) => (name in vars ? vars[name] : match)),
+    t,
     getSourceLang: () => sourceLangSelect.value,
     getTargetLang: () => targetLangSelect.value,
     getCustomFieldsList,
     callGemini,
+    findRegistered,
+    isDuplicateError,
     isQuotaError,
     showGeminiError,
     showToast,
