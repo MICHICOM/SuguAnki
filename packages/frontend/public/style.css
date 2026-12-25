@@ -590,6 +590,17 @@ select:focus {
   background: rgba(255, 255, 255, 0.14);
 }
 
+[data-theme="light"] .btn-secondary,
+[data-theme="light"] .btn-icon-only {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="light"] .btn-secondary:hover,
+[data-theme="light"] .btn-icon-only:hover {
+  background: rgba(0, 0, 0, 0.1);
+}
+
 .btn-icon-only {
   width: 42px;
   height: 42px;
@@ -739,6 +750,179 @@ select:focus {
 
 .toast-message {
   white-space: pre-line;
+}
+
+/* Setup guide */
+button.status-badge {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.modal-content.setup-content {
+  max-width: 560px;
+  gap: 1rem;
+  overflow: hidden;
+}
+
+.setup-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.setup-header h3 {
+  flex: 1;
+}
+
+.setup-header .btn-icon-only {
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+}
+
+.setup-progress {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.setup-body {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.setup-body h4 {
+  font-size: 1.05rem;
+  margin-bottom: 0.75rem;
+}
+
+.setup-body label {
+  display: block;
+  margin: 1rem 0 0.35rem;
+}
+
+.setup-body select {
+  width: 100%;
+  min-width: 0;
+}
+
+.setup-body .input-with-button input {
+  min-width: 0;
+}
+
+.setup-body a.btn {
+  text-decoration: none;
+}
+
+.setup-overview,
+.setup-steps {
+  list-style: none;
+  counter-reset: setup;
+  margin: 1rem 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.setup-overview li,
+.setup-steps li {
+  counter-increment: setup;
+  position: relative;
+  padding-left: 2.25rem;
+}
+
+.setup-overview li::before,
+.setup-steps li::before {
+  content: counter(setup);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  color: var(--btn-text-color);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+.setup-overview strong,
+.setup-overview span {
+  display: block;
+}
+
+.setup-overview span {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.setup-steps img {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 0.6rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.setup-steps .btn,
+.setup-steps .input-with-button,
+.setup-code {
+  margin-top: 0.6rem;
+}
+
+.setup-steps .input-with-button .btn,
+.setup-code .btn {
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+.setup-code {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.setup-code code {
+  font-size: 1.1rem;
+  user-select: all;
+}
+
+.setup-body details {
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+}
+
+.setup-body summary {
+  cursor: pointer;
+}
+
+.modal-content .setup-status {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-left: 3px solid var(--panel-border);
+  background: rgba(127, 127, 127, 0.12);
+  color: var(--text-primary);
+}
+
+.setup-status.ok {
+  border-color: var(--color-success);
+}
+
+.setup-status.ok::before {
+  content: "✓ ";
+  color: var(--color-success);
+  font-weight: 700;
+}
+
+.setup-status.waiting {
+  border-color: var(--color-warning);
+}
+
+.setup-status.error {
+  border-color: var(--color-error);
 }
 
 /* Page scan */

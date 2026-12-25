@@ -131,6 +131,20 @@ app.post('/api/config', (req, res) => {
   }
 });
 
+// Check a Gemini API key before saving it
+app.post('/api/config/check', async (req, res) => {
+  const { geminiApiKey, model } = req.body;
+  if (typeof geminiApiKey !== 'string' || !geminiApiKey.trim()) {
+    return res.status(400).json({ error: 'API key is required and must be a string' });
+  }
+  try {
+    await gemini.checkKey({ apiKey: geminiApiKey.trim(), model });
+    res.json({ success: true });
+  } catch (error) {
+    res.status(502).json({ error: error.message });
+  }
+});
+
 // 3. Get Anki Connection Status & Decks
 app.get('/api/anki/status', async (req, res) => {
   try {

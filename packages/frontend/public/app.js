@@ -142,6 +142,64 @@ const translations = {
     scan_stopping: "中断しています...",
     scan_reading: "ページを読み取り中... ({i}/{n})",
     scan_generating: "カードを作成中... ({i}/{n})",
+    setup_open: "はじめての設定ガイドを開く",
+    setup_title: "はじめての設定ガイド",
+    setup_progress: "{i} / {n}",
+    setup_start: "はじめる",
+    setup_next: "次へ",
+    setup_skip: "あとで設定する",
+    setup_back: "戻る",
+    setup_later: "あとで",
+    setup_close: "閉じる",
+    setup_finish: "最初のカードを作る",
+    setup_copy: "コピー",
+    setup_copied: "コードをコピーしました。",
+    setup_trouble: "うまくいかないとき",
+    setup_welcome_title: "2つの準備をしましょう",
+    setup_welcome_desc: "このガイドの順に進めれば、カードを作れるようになります。準備ができたかどうかは、その場で確認します。",
+    setup_need_anki: "Ankiとつなぐ",
+    setup_need_anki_desc: "作ったカードを保存して、復習するアプリです。",
+    setup_need_gemini: "Gemini APIキーを登録する",
+    setup_need_gemini_desc: "AIでカードの内容を作るための、あなた専用の鍵です。Googleアカウントで取得します。",
+    setup_anki_title: "Ankiとつなぐ",
+    setup_anki_1: "Ankiをインストールして、起動します。インストール済みなら、起動するだけで大丈夫です。",
+    setup_anki_1_link: "Ankiのサイトを開く",
+    setup_anki_2: "Ankiの上のメニューから「ツール」→「アドオン」を開きます。",
+    setup_anki_3: "「アドオンを入手...」を押します。",
+    setup_anki_4: "次のコードを貼り付けて「OK」を押します。Ankiを外部のアプリとつなぐ「AnkiConnect」が入ります。",
+    setup_anki_5: "Ankiをいったん終了して、もう一度起動します。Windowsのファイアウォールの確認が出たら、許可してください。",
+    setup_anki_ok: "Ankiとつながりました",
+    setup_anki_waiting: "Ankiを待っています。つながると自動で表示が変わります。Ankiが開いているのに変わらないときは、アドオンを入れたあとに再起動したか確認してください。",
+    setup_ankidroid_1: "AnkiDroidをインストールします。インストール済みなら、次へ進んでください。",
+    setup_ankidroid_1_link: "Google Playで開く",
+    setup_ankidroid_2: "AnkiDroidを一度開き、デッキの一覧が出るところまで進めてから、SuguAnkiに戻ります。",
+    setup_ankidroid_3: "SuguAnkiがAnkiDroidにカードを追加できるように許可します。",
+    setup_ankidroid_3_btn: "アクセスを許可する",
+    setup_ankidroid_trouble: "許可の画面が出ないときは、Androidの設定でSuguAnkiのアプリ情報を開き、「権限」から許可してください。許可してもつながらないときは、AnkiDroidの「設定」→「高度な設定」で「AnkiDroid API を有効にする」がオンか確認してください。",
+    setup_ankidroid_missing: "AnkiDroidがまだインストールされていません。",
+    setup_ankidroid_permission: "まだ許可されていません。「アクセスを許可する」を押してください。",
+    setup_ankidroid_waiting: "許可されましたが、まだつながりません。AnkiDroidを一度開いてから戻ってください。",
+    setup_gemini_title: "Gemini APIキーを登録する",
+    setup_gemini_1: "Google AI Studioを開いて、Googleアカウントでログインします。はじめてのときは、利用規約の確認が出ます。",
+    setup_gemini_1_link: "Google AI Studioを開く",
+    setup_gemini_2: "「APIキーを作成」（Create API key）を押し、できたキーをコピーします。プロジェクトを聞かれたら、新しく作るか、表示されたものを選びます。",
+    setup_gemini_3: "コピーしたキーを貼り付けます。使えるキーかどうかを確認してから保存します。",
+    setup_key_save: "確認して保存",
+    setup_key_waiting: "キーはまだ登録されていません。",
+    setup_key_checking: "キーを確認しています...",
+    setup_key_ok: "使えるキーです。保存しました",
+    setup_key_exists: "Gemini APIキーは登録済みです",
+    setup_key_invalid: "このキーは使えませんでした。全体をコピーできているか確認して、もう一度貼り付けてください。",
+    setup_key_failed: "確認できませんでした。インターネット接続を確認して、もう一度お試しください。",
+    setup_gemini_note: "キーはパスワードと同じように扱い、ほかの人に見せないでください。Gemini APIの利用規約では、利用できるのは18歳以上とされています。無料枠では、送った内容がGoogleのサービス改善に使われることがあります。",
+    setup_languages_title: "言語と登録先を選ぶ",
+    setup_source_lang: "学ぶ言語",
+    setup_target_lang: "説明に使う言語",
+    setup_deck: "カードを入れるデッキ",
+    setup_new_deck: "新しく作る",
+    setup_languages_note: "どれも、あとから画面の上で変えられます。",
+    setup_summary_anki_missing: "Ankiがまだつながっていません。カードは作れますが、登録にはAnkiが必要です。",
+    setup_summary_gemini_missing: "Gemini APIキーがまだ登録されていません。カードを作るには登録が必要です。",
     scan_waiting: "1分あたりの利用上限に達したため、{waiting}秒後に再開します ({i}/{n})",
     scan_registering: "Ankiに登録中... ({i}/{n})",
     scan_marked: "印つき",
@@ -275,6 +333,64 @@ const translations = {
     scan_stopping: "Stopping...",
     scan_reading: "Reading page... ({i}/{n})",
     scan_generating: "Creating cards... ({i}/{n})",
+    setup_open: "Open the Setup Guide",
+    setup_title: "Setup Guide",
+    setup_progress: "{i} / {n}",
+    setup_start: "Start",
+    setup_next: "Next",
+    setup_skip: "Set up later",
+    setup_back: "Back",
+    setup_later: "Later",
+    setup_close: "Close",
+    setup_finish: "Create your first card",
+    setup_copy: "Copy",
+    setup_copied: "Code copied.",
+    setup_trouble: "If it doesn't work",
+    setup_welcome_title: "Two things to set up",
+    setup_welcome_desc: "Follow this guide and you'll be ready to create cards. Each step is checked as you go.",
+    setup_need_anki: "Connect Anki",
+    setup_need_anki_desc: "The app that stores your cards and lets you review them.",
+    setup_need_gemini: "Add a Gemini API key",
+    setup_need_gemini_desc: "Your personal key for creating card content with AI. You get it with a Google account.",
+    setup_anki_title: "Connect Anki",
+    setup_anki_1: "Install Anki and start it. If you already have it, just start it.",
+    setup_anki_1_link: "Open the Anki website",
+    setup_anki_2: "In Anki's menu bar, open Tools → Add-ons.",
+    setup_anki_3: "Click \"Get Add-ons...\".",
+    setup_anki_4: "Paste this code and click OK. It installs AnkiConnect, which lets other apps talk to Anki.",
+    setup_anki_5: "Quit Anki and start it again. If Windows Firewall asks, allow access.",
+    setup_anki_ok: "Connected to Anki",
+    setup_anki_waiting: "Waiting for Anki. This changes by itself once connected. If Anki is open and nothing happens, make sure you restarted it after installing the add-on.",
+    setup_ankidroid_1: "Install AnkiDroid. If you already have it, go on to the next step.",
+    setup_ankidroid_1_link: "Open in Google Play",
+    setup_ankidroid_2: "Open AnkiDroid once, continue until you see the deck list, then come back to SuguAnki.",
+    setup_ankidroid_3: "Allow SuguAnki to add cards to AnkiDroid.",
+    setup_ankidroid_3_btn: "Allow access",
+    setup_ankidroid_trouble: "If no permission dialog appears, open SuguAnki's app info in the Android settings and allow access under Permissions. If it still doesn't connect, check that \"Enable AnkiDroid API\" is on in AnkiDroid under Settings → Advanced.",
+    setup_ankidroid_missing: "AnkiDroid is not installed yet.",
+    setup_ankidroid_permission: "Access is not allowed yet. Tap \"Allow access\".",
+    setup_ankidroid_waiting: "Access is allowed, but there is no connection yet. Open AnkiDroid once, then come back.",
+    setup_gemini_title: "Add a Gemini API key",
+    setup_gemini_1: "Open Google AI Studio and sign in with your Google account. The first time, you are asked to review the terms.",
+    setup_gemini_1_link: "Open Google AI Studio",
+    setup_gemini_2: "Click \"Create API key\" and copy the key. If you are asked for a project, create a new one or pick the one shown.",
+    setup_gemini_3: "Paste the key here. It is saved after checking that it works.",
+    setup_key_save: "Check and save",
+    setup_key_waiting: "No key has been added yet.",
+    setup_key_checking: "Checking the key...",
+    setup_key_ok: "The key works and has been saved",
+    setup_key_exists: "Gemini API key added",
+    setup_key_invalid: "This key was not accepted. Make sure you copied all of it, then paste it again.",
+    setup_key_failed: "The key could not be checked. Check your internet connection and try again. ",
+    setup_gemini_note: "Treat the key like a password and don't show it to others. The Gemini API terms require users to be 18 or older. On the free tier, Google may use what you send to improve its services.",
+    setup_languages_title: "Choose languages and a deck",
+    setup_source_lang: "Language you are learning",
+    setup_target_lang: "Language for explanations",
+    setup_deck: "Deck for new cards",
+    setup_new_deck: "New deck",
+    setup_languages_note: "You can change all of these later at the top of the screen.",
+    setup_summary_anki_missing: "Anki is not connected yet. You can create cards, but need Anki to save them.",
+    setup_summary_gemini_missing: "No Gemini API key yet. You need one to create cards.",
     scan_waiting: "Per-minute limit reached. Resuming in {waiting}s ({i}/{n})",
     scan_registering: "Adding to Anki... ({i}/{n})",
     scan_marked: "Marked",
@@ -350,6 +466,10 @@ document.addEventListener('DOMContentLoaded', () => {
     generating: false,
     registering: false,
     scanUi: null, // Page scan panel (scan.js)
+    setupUi: null, // Setup guide (setup.js)
+    ankiError: null, // Why Anki is not connected
+    ankiInstalled: undefined, // Android: whether AnkiDroid is installed
+    ankiPermission: false, // Android: whether access to AnkiDroid is allowed
     recentCards: JSON.parse(localStorage.getItem('suguanki_recent') || '[]'),
     appLang: localStorage.getItem('suguanki_app_lang') || 'ja',
   };
@@ -665,6 +785,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateGeminiStatusUI(state.geminiConfigured);
     renderRecentCards();
     if (state.scanUi) state.scanUi.render();
+    if (state.setupUi) state.setupUi.render();
   }
 
   appLangSelect.addEventListener('change', () => {
@@ -756,14 +877,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Check Configuration & Anki Connection.
   // Concurrent calls share one check; background checks (silent) don't show error toasts.
-  function checkSystemStatus({ silent = false } = {}) {
+  // The setup guide explains the Android permission before asking for it.
+  function checkSystemStatus({ silent = false, askPermission = !state.setupUi.isOpen() && !state.setupUi.isFirstRun() } = {}) {
     if (!statusCheckPromise) {
-      statusCheckPromise = runSystemStatusCheck(silent).finally(() => { statusCheckPromise = null; });
+      statusCheckPromise = runSystemStatusCheck(silent, askPermission).finally(() => { statusCheckPromise = null; });
     }
     return statusCheckPromise;
   }
 
-  async function runSystemStatusCheck(silent) {
+  async function runSystemStatusCheck(silent, askPermission) {
     try {
       // 1. Check Gemini config
       if (isAndroidApp) {
@@ -791,9 +913,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const { AnkiDroid } = plugins;
         let permStatus = await AnkiDroid.checkPermission();
-        if (!permStatus.granted) {
+        state.ankiInstalled = permStatus.installed;
+        if (!permStatus.granted && askPermission) {
           permStatus = await AnkiDroid.requestPermission();
         }
+        state.ankiPermission = permStatus.granted;
         if (!permStatus.granted) {
           throw new Error(translations[state.appLang].android_permission_denied);
         }
@@ -802,18 +926,54 @@ document.addEventListener('DOMContentLoaded', () => {
       // 3. Check Anki connectivity
       const decks = await callAnkiConnect('deckNames');
       state.ankiConnected = true;
+      state.ankiError = null;
       state.decks = decks;
       updateAnkiStatusUI(true);
       populateDecks(state.decks);
     } catch (error) {
       console.error('Status check failed:', error);
       state.ankiConnected = false;
+      state.ankiError = error.message;
       updateAnkiStatusUI(false, error.message);
       disableAnkiControls();
       if (!silent) {
         showToast(translations[state.appLang].toast_anki_error + error.message, 'error');
       }
     }
+  }
+
+  // Throws if Gemini doesn't accept the key
+  async function checkGeminiKey(key) {
+    if (isAndroidApp) {
+      await SuguAnkiGemini.checkKey({ apiKey: key, model: modelSelect.value });
+      return;
+    }
+    const response = await fetch('/api/config/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ geminiApiKey: key, model: modelSelect.value })
+    });
+    if (!response.ok) throw new Error((await response.json()).error);
+  }
+
+  async function saveGeminiKey(key) {
+    if (isAndroidApp) {
+      // Android: Save to localStorage
+      localStorage.setItem('suguanki_gemini_api_key', key);
+    } else {
+      // Windows: Save via backend
+      const response = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ geminiApiKey: key })
+      });
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error || 'Failed to save API key');
+      }
+    }
+    state.geminiConfigured = true;
+    updateGeminiStatusUI(true);
   }
 
   // Save Gemini Key
@@ -826,28 +986,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     saveKeyBtn.disabled = true;
     try {
-      if (isAndroidApp) {
-        // Android: Save to localStorage
-        localStorage.setItem('suguanki_gemini_api_key', key);
-      } else {
-        // Windows: Save via backend
-        const response = await fetch('/api/config', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ geminiApiKey: key })
-        });
-        
-        if (!response.ok) {
-          const err = await response.json();
-          throw new Error(err.error || 'Failed to save API key');
-        }
-      }
-
+      await saveGeminiKey(key);
       showToast(translations[state.appLang].toast_api_key_saved, 'success');
-      state.geminiConfigured = true;
-      updateGeminiStatusUI(true);
       geminiKeyInput.value = '';
     } catch (error) {
       showToast(error.message, 'error');
@@ -929,7 +1069,8 @@ document.addEventListener('DOMContentLoaded', () => {
       populateDecks(state.decks);
       deckSelect.value = deckName;
       localStorage.setItem('suguanki_selected_deck', deckName);
-      
+      state.setupUi.render();
+
       deckModal.classList.add('hide');
     } catch (error) {
       showToast(error.message, 'error');
@@ -1664,7 +1805,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       geminiStatusBadge.className = 'status-badge status-warning';
       textNode.textContent = `${translations[state.appLang].status_missing}`;
-      geminiKeyInput.placeholder = 'AIzaSy...';
+      geminiKeyInput.placeholder = 'AQ.… / AIza…';
     }
   }
 
@@ -1901,13 +2042,45 @@ document.addEventListener('DOMContentLoaded', () => {
     setRegistering
   });
 
+  // Setup guide
+  state.setupUi = SuguAnkiSetup.init({
+    state,
+    isAndroidApp,
+    t,
+    checkSystemStatus,
+    checkGeminiKey,
+    saveGeminiKey,
+    getSourceLang: () => sourceLangSelect.value,
+    showToast,
+    suggestWord(word) {
+      wordInput.value = word;
+      wordInput.focus();
+      generateBtn.scrollIntoView({ block: 'center' });
+    }
+  });
+
+  // First start: open the setup guide unless an older version is already set up
+  async function checkStatusOnStart() {
+    if (!state.setupUi.isFirstRun()) {
+      checkSystemStatus();
+      return;
+    }
+    await checkSystemStatus({ silent: true, askPermission: false });
+    if (state.geminiConfigured) {
+      state.setupUi.markDone();
+      if (!state.ankiConnected) checkSystemStatus();
+    } else {
+      state.setupUi.open();
+    }
+  }
+
   // Initialize Status checks (must run after every declaration above;
   // calling it earlier hits the temporal dead zone of isAndroidApp etc.)
   // On Android, wait a moment for the Capacitor plugins to be ready.
   if (isAndroidApp) {
-    setTimeout(checkSystemStatus, 500);
+    setTimeout(checkStatusOnStart, 500);
   } else {
-    checkSystemStatus();
+    checkStatusOnStart();
   }
 
   // Re-check Anki connection when window gains or loses focus if disconnected

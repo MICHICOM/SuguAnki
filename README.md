@@ -23,16 +23,34 @@ You can download the latest version for your platform from the **Releases** page
 
 ---
 
-### ⚙️ Quick Start (Windows)
-1. **Prerequisite (AnkiConnect Setup):** 
-   - Open **Anki** on your PC.
-   - Go to **Tools -> Add-ons** from the top menu.
-   - Click **Get Add-ons...**, type the code `2055492159`, and click OK.
-   - **Restart Anki** to activate the add-on. *(Note: You must keep Anki running in the background whenever you use SuguAnki!)*
-2. Launch SuguAnki and click the **Settings (⚙️)** in the header to register your Gemini API Key.
-3. Check that the status shows **Anki: Connected** and **Gemini: Configured**.
-4. Select your languages, type a word, and click "Generate card info with AI".
-5. Click "Add this card to Anki" to save the beautiful card directly to your deck!
+### ⚙️ Quick Start
+On first start, SuguAnki opens a **Setup Guide** that takes you through connecting Anki and getting a Gemini API key, checking each step for you.
+
+![The setup guide: connecting Anki, adding a Gemini API key, choosing languages and a deck](docs/setup-guide-en.png)
+
+You can open it again with **Settings (⚙️) → Open the Setup Guide**, or by clicking the **Anki** or **Gemini** status at the top. When the setup is done:
+1. Select your languages, type a word, and click **Generate**.
+2. Check the card, then click **Add to Deck** to save it to your deck.
+
+*On Windows, keep Anki running while you use SuguAnki.*
+
+<details>
+<summary>Setting up without the guide</summary>
+
+**Windows (Anki + AnkiConnect)**
+1. In [Anki](https://apps.ankiweb.net/), go to **Tools → Add-ons → Get Add-ons...**, enter the code `2055492159`, and click OK.
+2. Restart Anki. If Windows Firewall asks, allow access.
+
+**Android (AnkiDroid, no PC required)**
+1. Install [AnkiDroid](https://play.google.com/store/apps/details?id=com.ichi2.anki) and open it once.
+2. Open SuguAnki and allow access to AnkiDroid.
+3. If it doesn't connect, check that **Enable AnkiDroid API** is on in AnkiDroid under **Settings → Advanced**.
+
+**Gemini API key**
+1. Create a key in [Google AI Studio](https://aistudio.google.com/api-keys).
+2. Enter it in SuguAnki under **Settings (⚙️)**.
+
+</details>
 
 ### 📷 Scanning Pages
 Create cards from a photo of a vocabulary book, textbook, or handout.
@@ -47,12 +65,6 @@ Create cards from a photo of a vocabulary book, textbook, or handout.
 While connected to Anki, SuguAnki looks for cards it made earlier before asking the AI, so you don't spend your quota on words you already have.
 - **Typing a word:** you are asked whether to create another card.
 - **Scanning a page:** those words are labeled **In Anki** and deselected. Select them again if you still want a new card.
-
-### 📱 Android Specific Setup (AnkiDroid Integration)
-The Android app communicates directly with **AnkiDroid** installed on your device. No PC is required!
-1. Install **AnkiDroid** on your device from the Google Play Store.
-2. Open AnkiDroid, go to **Settings -> Advanced**, and enable **"AnkiDroid API"** (Enable third-party app integration).
-3. Open the SuguAnki app and grant the requested database access permissions. Your generated cards will be saved directly to your AnkiDroid!
 
 ---
 
@@ -82,16 +94,34 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 
 ---
 
-### ⚙️ 使い方 (Windows版)
-1. **事前準備 (AnkiConnectの導入):** 
-   - PCで **Anki** を起動します。
-   - 上部のメニューから「**ツール -> アドオン**」を開きます。
-   - 右側の「**アドオンを取得...**」をクリックし、コード `2055492159` を入力してOKを押します。
-   - インストールが完了したら、必ず **Ankiを一度再起動** してください。（※SuguAnkiを使用する際は、常にAnkiを起動したままにしておく必要があります）
-2. アプリを起動し、ヘッダーの **設定 (⚙️)** からGemini APIキーを登録します。
-3. ヘッダーのステータスが **Anki: 接続中** および **Gemini: 設定済** になったことを確認します。
-4. 言語を選択して単語を入力し、「AIでカード情報を生成」をクリックします。
-5. 内容を確認して「このカードをAnkiに登録」を押せば、Ankiへの登録完了です！
+### ⚙️ 使い方
+はじめて起動すると、**はじめての設定ガイド**が開きます。Ankiとの接続とGemini APIキーの取得を順に案内し、準備ができたかどうかもその場で確認します。
+
+![はじめての設定ガイド: Ankiとの接続、Gemini APIキーの登録、言語とデッキの選択](docs/setup-guide-ja.png)
+
+ガイドは「**設定 (⚙️) → はじめての設定ガイドを開く**」か、画面上部の **Anki**・**Gemini** の表示を押すと、いつでも開けます。準備ができたら、次の手順でカードを作れます。
+1. 言語を選んで単語を入力し、「**カードを作る**」を押します。
+2. 内容を確認して「**カードを登録する**」を押すと、Ankiに登録されます。
+
+*Windows版では、SuguAnkiを使う間はAnkiを起動したままにしてください。*
+
+<details>
+<summary>ガイドを使わずに設定する場合</summary>
+
+**Windows版（Anki + AnkiConnect）**
+1. [Anki](https://apps.ankiweb.net/)で「**ツール → アドオン → アドオンを入手...**」を開き、コード `2055492159` を入力してOKを押します。
+2. Ankiを再起動します。Windowsのファイアウォールの確認が出たら、許可してください。
+
+**Android版（AnkiDroid、PCは不要）**
+1. [AnkiDroid](https://play.google.com/store/apps/details?id=com.ichi2.anki)をインストールして、一度開きます。
+2. SuguAnkiを開き、AnkiDroidへのアクセスを許可します。
+3. つながらないときは、AnkiDroidの「**設定 → 高度な設定**」で「**AnkiDroid API を有効にする**」がオンか確認してください。
+
+**Gemini APIキー**
+1. [Google AI Studio](https://aistudio.google.com/api-keys)でキーを作成します。
+2. SuguAnkiの「**設定 (⚙️)**」で登録します。
+
+</details>
 
 ### 📷 ページのスキャン
 単語帳・教科書・プリントの写真からカードを作れます。
@@ -106,12 +136,6 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 Ankiに接続していれば、AIを使う前に、SuguAnkiで作ったカードが既にあるかを調べます。同じ単語に利用枠を使わずに済みます。
 - **単語を入力したとき:** もう一度カードを作るかどうかを確認します。
 - **ページをスキャンしたとき:** 登録済みの単語に「**Ankiにあり**」と表示し、選択から外します。作り直したい場合は、選び直してください。
-
-### 📱 Android版固有の設定 (AnkiDroidとの連携方法)
-Androidアプリは、端末にインストールされている **AnkiDroid** アプリと直接連携して動作します（PCは不要です）。
-1. お使いのAndroid端末に **AnkiDroid** をインストールします。
-2. AnkiDroidを開き、「**設定 -> 高度な設定**」から「**サードパーティアプリからのアクセス (AnkiDroid API を有効にする)**」をオンにします。
-3. SuguAnkiを開くとデータベースへのアクセス権限を求められるので「許可」します。これでAIが生成したカード情報が直接AnkiDroidに保存されるようになります！
 
 ---
 

@@ -204,6 +204,20 @@ Return an empty array if there is no vocabulary to extract.`;
     return !isDaily && seconds >= 0 ? Math.ceil(seconds) : undefined;
   }
 
+  async function toError(response) {
+    const errText = await response.text();
+    let detail = errText;
+    let retryAfter;
+    try {
+      const errJson = JSON.parse(errText);
+      if (errJson.error && errJson.error.message) detail = errJson.error.message;
+      if (response.status === 429) retryAfter = getRetryAfter(errJson.error.details);
+    } catch (e) { /* not JSON: keep raw text */ }
+    const error = new Error(`Gemini API returned HTTP ${response.status}: ${detail}`);
+    error.retryAfter = retryAfter;
+    return error;
+  }
+
   // "Model is overloaded" (503) happens at busy times and usually passes within seconds
   const OVERLOAD_RETRY_DELAYS_MS = [2000, 5000];
 
@@ -221,21 +235,17 @@ Return an empty array if there is no vocabulary to extract.`;
       response = await send();
     }
 
-    if (!response.ok) {
-      const errText = await response.text();
-      let detail = errText;
-      let retryAfter;
-      try {
-        const errJson = JSON.parse(errText);
-        if (errJson.error && errJson.error.message) detail = errJson.error.message;
-        if (response.status === 429) retryAfter = getRetryAfter(errJson.error.details);
-      } catch (e) { /* not JSON: keep raw text */ }
-      const error = new Error(`Gemini API returned HTTP ${response.status}: ${detail}`);
-      error.retryAfter = retryAfter;
-      throw error;
-    }
+    if (!response.ok) throw await toError(response);
 
     return parseResponse(await response.json());
+  }
+
+  // Throws if the key is not accepted. Reads the model's description, which uses no quota.
+  async function checkKey({ apiKey, model }) {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${resolveModel(model)}`, {
+      headers: { 'x-goog-api-key': apiKey }
+    });
+    if (!response.ok) throw await toError(response);
   }
 
   // One card
@@ -261,5 +271,5 @@ Return an empty array if there is no vocabulary to extract.`;
       .filter(entry => entry.word);
   }
 
-  return { DEFAULT_MODEL, LEGACY_MODEL_MAP, IMAGE_MIME_TYPES, generate, scan };
+  return { DEFAULT_MODEL, LEGACY_MODEL_MAP, IMAGE_MIME_TYPES, checkKey, generate, scan };
 });
