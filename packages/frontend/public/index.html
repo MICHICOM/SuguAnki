@@ -287,17 +287,28 @@
           </label>
           <button type="button" id="scan-marked-btn" class="scan-link-btn" data-i18n="scan_select_marked">印つきだけ選択</button>
           <label id="scan-level" class="scan-option">
-            <span data-i18n="scan_level">文章の単語</span>
+            <span data-i18n="scan_level">難しさ</span>
             <select id="scan-level-select">
               <option value="A1" data-i18n="scan_level_all">すべて</option>
               <option value="A2">A2〜</option>
               <option value="B1">B1〜</option>
               <option value="B2">B2〜</option>
               <option value="C1">C1〜</option>
+              <option value="C2">C2</option>
+            </select>
+          </label>
+          <label id="scan-sort" class="scan-option">
+            <span data-i18n="scan_sort">並べ替え</span>
+            <select id="scan-sort-select">
+              <option value="page" data-i18n="scan_sort_page">ページ順</option>
+              <option value="hard" data-i18n="scan_sort_hard">難しい順</option>
+              <option value="easy" data-i18n="scan_sort_easy">やさしい順</option>
+              <option value="word" data-i18n="scan_sort_word">ABC順</option>
             </select>
           </label>
         </div>
         <div id="scan-list" class="scan-list"></div>
+        <button type="button" id="scan-resume-btn" class="btn btn-secondary btn-block"></button>
         <button type="button" id="scan-generate-btn" class="btn btn-primary btn-block"></button>
         <button type="button" id="scan-register-btn" class="btn btn-action btn-block"></button>
       </section>

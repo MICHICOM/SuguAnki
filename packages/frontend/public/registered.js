@@ -22,22 +22,26 @@ window.SuguAnkiRegistered = (() => {
     return bare && bare !== full ? [full, bare] : [full];
   }
 
-  // A set of words that treats "go" and "to go" as the same word, but "der See" and
-  // "die See" as different ones
-  function createWordSet(sourceLang) {
-    const words = new Set(); // as given
-    const bareWords = new Set(); // without the article
+  // Finds words added before. "go" and "to go" are the same word, but "der See" and
+  // "die See" are different ones.
+  function createWordIndex(sourceLang) {
+    const words = new Map(); // as given
+    const bareWords = new Map(); // without the article
     // German: "das Leben" is not "leben"
     const toKey = word => (sourceLang === 'German' ? clean(word).replace(/[‘’]/g, "'") : normalize(word));
+    const toKeys = word => {
+      const [full, bare = full] = variants(word, sourceLang).map(toKey);
+      return [full, bare];
+    };
     return {
-      has(word) {
-        const [full, bare = full] = variants(word, sourceLang).map(toKey);
-        return words.has(full) || words.has(bare) || (full === bare && bareWords.has(full));
+      get(word) {
+        const [full, bare] = toKeys(word);
+        return words.get(full) || words.get(bare) || (full === bare ? bareWords.get(full) : undefined);
       },
-      add(word) {
-        const [full, bare = full] = variants(word, sourceLang).map(toKey);
-        words.add(full);
-        bareWords.add(bare);
+      add(word, value) {
+        const [full, bare] = toKeys(word);
+        words.set(full, value);
+        bareWords.set(bare, value);
       }
     };
   }
@@ -83,5 +87,5 @@ window.SuguAnkiRegistered = (() => {
     return found;
   }
 
-  return { find, createWordSet };
+  return { find, createWordIndex };
 })();

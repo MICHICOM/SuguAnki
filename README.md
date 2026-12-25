@@ -55,11 +55,15 @@ You can open it again with **Settings (⚙️) → Open the Setup Guide**, or by
 ### 📷 Scanning Pages
 Create cards from a photo of a vocabulary book, textbook, handout, or any text such as an article or a novel.
 1. Set the language you are learning, then click **Scan a Page** and choose a photo (you can also paste or drop images, and pick several pages at once). On Android, tap **Take Photo** or **Choose Image**.
-2. Check the words that were found, correct misread ones, and select the words you want. Words you highlighted or circled on the page can be selected with **Marked only**.
-   - **From a text**, all words worth learning are read, with no fixed limit. They are listed in their dictionary form (*gave up* → *give up*) with their meaning in the text. Use **Words in text** to show only words above a difficulty level (CEFR, estimated by the AI). If you marked words in the text, only those are selected.
-   - If a page isn't read the way you want, set **What to read** to **Word list** or **Text**.
-3. Create the cards. Each word is sent to Gemini as its own request, so a problem with one word doesn't affect the others. If you reach the per-minute limit, SuguAnki waits and continues by itself. The meanings and sentences on the page are used for the cards.
-4. Press **Review** to check or edit a card, or add all finished cards to Anki at once.
+2. The AI prepares the words in three steps. If one fails or you stop it, press **Continue preparing** to go on from there.
+   1. **Read:** all words on the page. In a text, there is no fixed limit; only articles, pronouns, numbers, names, and auxiliary verbs are left out.
+   2. **Dictionary form:** *gave up* → *give up*, *took it off* → *take off*, with the meaning in the text. Different forms of a word are merged.
+   3. **Difficulty:** a level from A1 to C2 (CEFR, estimated by the AI).
+3. Select the words you want and correct misread ones. **Difficulty** hides words below a level, **Sort by** changes the order, and **Marked only** selects words you highlighted or circled on the page. Words of a vocabulary list are selected from the start; in a text, only the marked ones are.
+4. Create the cards, in the order of the list. Each word is sent to Gemini as its own request, so a problem with one word doesn't affect the others. If you reach the per-minute limit, SuguAnki waits and continues by itself. The meanings and sentences on the page are used for the cards.
+5. Press **Review** to check or edit a card, or add all finished cards to Anki at once.
+
+If a page isn't read the way you want, set **What to read** to **Word list** or **Text**.
 
 *Images are sent to the Gemini API for reading. SuguAnki does not store them. HEIC photos can't be opened on Windows; use JPEG, PNG or WebP.*
 
@@ -128,11 +132,15 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 ### 📷 ページのスキャン
 単語帳・教科書・プリントのほか、記事や小説などの文章の写真からもカードを作れます。
 1. 学ぶ言語を選んでから「**ページをスキャン**」を押し、写真を選びます（画像の貼り付け・ドラッグや、複数ページの同時選択もできます）。Android版では「**撮影する**」または「**画像を選ぶ**」を押します。
-2. 読み取った単語を確認し、読み間違いがあれば直して、カードにする単語を選びます。マーカーや丸を付けた単語は「**印つきだけ選択**」で選べます。
-   - **文章の場合**は、学ぶ価値のある単語を、語数の上限なしで読み取ります。`gave up` → `give up` のように辞書の形に直し、文中での意味と一緒に並べます。「**文章の単語**」で、表示する難しさ（CEFR、AIによる目安）を選べます。文章に印を付けておくと、その単語だけが選ばれます。
-   - 思ったとおりに読み取れないときは、「**読み取る対象**」を「**単語リスト**」か「**文章**」に変えてください。
-3. カードを作ります。1語ずつ別々にGeminiへ依頼するので、ある単語で失敗しても、ほかのカードには影響しません。1分あたりの利用上限に達したときは、自動で待ってから続けます。ページに載っている意味や文がカードに使われます。
-4. 「**確認する**」で1枚ずつ確認・編集するか、できたカードをまとめてAnkiに登録します。
+2. AIが3段階で単語を準備します。途中で失敗したり中断したりしても、「**続きから準備する**」で、その段階から再開できます。
+   1. **読み取り:** ページの全単語を取り出します。文章でも語数の上限はありません（冠詞・代名詞・数字・固有名詞・助動詞は除きます）。
+   2. **正規化:** `gave up` → `give up`、`took it off` → `take off` のように辞書の形にそろえ、文中での意味を付けます。同じ単語の別の形は1つにまとめます。
+   3. **難易度:** A1〜C2のレベルを付けます（CEFR、AIによる目安）。
+3. カードにする単語を選び、読み間違いがあれば直します。「**難しさ**」で低いレベルの単語を隠し、「**並べ替え**」で順番を変えられます。マーカーや丸を付けた単語は「**印つきだけ選択**」で選べます。単語リストの単語は最初から選択されていて、文章では印を付けた単語だけが選択されます。
+4. 一覧の順番でカードを作ります。1語ずつ別々にGeminiへ依頼するので、ある単語で失敗しても、ほかのカードには影響しません。1分あたりの利用上限に達したときは、自動で待ってから続けます。ページに載っている意味や文がカードに使われます。
+5. 「**確認する**」で1枚ずつ確認・編集するか、できたカードをまとめてAnkiに登録します。
+
+思ったとおりに読み取れないときは、「**読み取る対象**」を「**単語リスト**」か「**文章**」に変えてください。
 
 *画像は読み取りのためGemini APIに送信されます。SuguAnkiには保存されません。Windows版ではHEIC形式の写真を開けないため、JPEG・PNG・WebPを使ってください。*
 
