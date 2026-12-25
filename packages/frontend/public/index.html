@@ -257,7 +257,15 @@
             <input type="file" id="scan-camera-input" accept="image/*" capture="environment" hidden>
             <input type="file" id="scan-file-input" accept="image/*" multiple hidden>
           </div>
-          <p class="input-tip" id="scan-tip" data-i18n="scan_tip">単語帳やプリントの写真から単語を読み取ります。画像の貼り付けやドラッグもできます（画像はGemini APIに送信されます）。</p>
+          <label class="scan-option">
+            <span data-i18n="scan_kind">読み取る対象</span>
+            <select id="scan-kind-select">
+              <option value="auto" data-i18n="scan_kind_auto">自動</option>
+              <option value="list" data-i18n="scan_kind_list">単語リスト</option>
+              <option value="text" data-i18n="scan_kind_text">文章</option>
+            </select>
+          </label>
+          <p class="input-tip" id="scan-tip" data-i18n="scan_tip">単語帳や文章の写真から単語を読み取ります。画像の貼り付けやドラッグもできます（画像はGemini APIに送信されます）。</p>
         </div>
       </section>
 
@@ -278,6 +286,16 @@
             <span data-i18n="scan_select_all">すべて選択</span>
           </label>
           <button type="button" id="scan-marked-btn" class="scan-link-btn" data-i18n="scan_select_marked">印つきだけ選択</button>
+          <label id="scan-level" class="scan-option">
+            <span data-i18n="scan_level">文章の単語</span>
+            <select id="scan-level-select">
+              <option value="A1" data-i18n="scan_level_all">すべて</option>
+              <option value="A2">A2〜</option>
+              <option value="B1">B1〜</option>
+              <option value="B2">B2〜</option>
+              <option value="C1">C1〜</option>
+            </select>
+          </label>
         </div>
         <div id="scan-list" class="scan-list"></div>
         <button type="button" id="scan-generate-btn" class="btn btn-primary btn-block"></button>

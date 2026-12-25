@@ -201,19 +201,20 @@ function geminiRoute(call, validate) {
 
 const isNonEmptyString = value => typeof value === 'string' && value.trim() !== '';
 
-app.post('/api/generate', geminiRoute(gemini.generate, ({ word, meaning, example }) => {
+app.post('/api/generate', geminiRoute(gemini.generate, ({ word, meaning, example, source }) => {
   if (!isNonEmptyString(word)) throw new Error('Word is required and must be a string.');
-  return { word, meaning: String(meaning || ''), example: String(example || '') };
+  return { word, meaning: String(meaning || ''), example: String(example || ''), source: source === 'text' ? 'text' : 'list' };
 }));
 
 const MAX_SCAN_IMAGES = 5; // the whole page and its four quarters (see scan.js)
 
-app.post('/api/scan', geminiRoute(gemini.scan, ({ images }) => {
+app.post('/api/scan', geminiRoute(gemini.scan, ({ images, kind = 'auto' }) => {
   const isImage = image => !!image && gemini.IMAGE_MIME_TYPES.includes(image.mimeType) && isNonEmptyString(image.data);
   if (!Array.isArray(images) || images.length === 0 || images.length > MAX_SCAN_IMAGES || !images.every(isImage)) {
     throw new Error('JPEG, PNG or WebP images are required.');
   }
-  return { images: images.map(({ mimeType, data }) => ({ mimeType, data })) };
+  if (!gemini.SCAN_KINDS.includes(kind)) throw new Error('Unknown kind of page.');
+  return { kind, images: images.map(({ mimeType, data }) => ({ mimeType, data })) };
 }));
 
 // 6. Add Note to Anki

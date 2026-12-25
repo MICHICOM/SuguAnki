@@ -2,6 +2,8 @@
 // words one by one, then review and register them. Used by app.js.
 window.SuguAnkiScan = (() => {
   const STORAGE_KEY = 'suguanki_scan_items';
+  const KIND_KEY = 'suguanki_scan_kind';
+  const LEVEL_KEY = 'suguanki_scan_level';
   const MAX_IMAGE_SIZE = 1600; // long side of each image sent, in pixels
   const PARALLEL_REQUESTS = 3; // cards created at the same time
   const MAX_FAILURES_IN_A_ROW = 3; // then stop: likely offline or a wrong API key
@@ -43,12 +45,15 @@ window.SuguAnkiScan = (() => {
     const list = $('scan-list');
     const selectAll = $('scan-select-all');
     const markedBtn = $('scan-marked-btn');
+    const kindSelect = $('scan-kind-select');
+    const levelSelect = $('scan-level-select');
     const generateBtn = $('scan-generate-btn');
     const registerBtn = $('scan-register-btn');
     const cameraInput = $('scan-camera-input');
     const fileInput = $('scan-file-input');
 
-    // Item: { word, meaning, example, marked, sourceLang, checked, status, data, lookedUp, inAnki }
+    // Item: { word, meaning, example, marked, source, level, sourceLang, checked, status, data, lookedUp, inAnki }
+    // source/level: see scan() in gemini.js
     // status: new -> generating -> done | error, done -> added | duplicate
     // data: the generated card, the same object the field editor modifies
     // lookedUp/inAnki: whether Anki was searched for the word, and whether it has a card
@@ -83,6 +88,11 @@ window.SuguAnkiScan = (() => {
 
     // Already in Anki: only selected one by one, to not spend requests by accident
     const isSkipped = item => needsCard(item) && !!item.inAnki;
+
+    // Words from a text have a level (CEFR). Easy ones are hidden and not selected,
+    // unless the reader marked them or they already have a card.
+    const isAtLevel = item => !item.level || item.level >= levelSelect.value;
+    const isVisible = item => isAtLevel(item) || item.marked || !needsCard(item);
 
     // Deselects words that already have a card in Anki and returns how many there were.
     // Each word is looked up once, so the user can select it again.
@@ -119,7 +129,7 @@ window.SuguAnkiScan = (() => {
       }
 
       const scrollTop = list.scrollTop;
-      list.replaceChildren(...items.map(renderItem));
+      list.replaceChildren(...items.filter(isVisible).map(renderItem));
       list.scrollTop = scrollTop;
       renderControls();
     }
@@ -130,17 +140,19 @@ window.SuguAnkiScan = (() => {
       $('scan-stop-btn').classList.toggle('hide', !progress || !progress.canStop || stopRequested);
 
       const busy = !!progress;
-      [cameraInput, fileInput, $('scan-camera-btn'), $('scan-pick-btn'), $('scan-clear-btn')].forEach(el => { el.disabled = busy; });
+      [cameraInput, fileInput, kindSelect, $('scan-camera-btn'), $('scan-pick-btn'), $('scan-clear-btn')].forEach(el => { el.disabled = busy; });
 
       const selectable = items.filter(item => !isFinished(item));
-      const inBulk = selectable.filter(item => !isSkipped(item));
+      const inBulk = selectable.filter(item => isVisible(item) && !isSkipped(item));
       const checkedInBulk = inBulk.filter(item => item.checked);
       const anyChecked = selectable.some(item => item.checked);
       $('scan-toolbar').classList.toggle('hide', selectable.length === 0);
       selectAll.checked = inBulk.length > 0 && checkedInBulk.length === inBulk.length;
       selectAll.indeterminate = anyChecked && !selectAll.checked;
-      selectAll.disabled = markedBtn.disabled = busy;
+      selectAll.disabled = markedBtn.disabled = levelSelect.disabled = busy;
       markedBtn.classList.toggle('hide', !inBulk.some(item => item.marked));
+      $('scan-level').classList.toggle('hide', !selectable.some(item => item.level));
+      $('scan-level').title = t('scan_level_title');
 
       const generating = toGenerate();
       generateBtn.textContent = t('scan_generate', { n: generating.length });
@@ -214,6 +226,7 @@ window.SuguAnkiScan = (() => {
       if (item.status !== 'new') return element('span', `scan-item-status ${item.status}`, t(`scan_status_${item.status}`));
       if (item.inAnki) return element('span', 'scan-item-status', t('scan_in_anki'));
       if (item.marked) return element('span', 'scan-item-status', t('scan_marked'));
+      if (item.level) return element('span', 'scan-item-status', item.level);
       return null;
     }
 
@@ -283,7 +296,8 @@ window.SuguAnkiScan = (() => {
       }
 
       const sourceLang = app.getSourceLang();
-      const known = new Set(items.map(item => `${item.sourceLang}\n${item.word.trim().toLowerCase()}`));
+      const known = SuguAnkiRegistered.createWordSet(sourceLang);
+      items.filter(item => item.sourceLang === sourceLang).forEach(item => known.add(item.word));
       const newItems = [];
       let skipped = 0;
       let failed = false;
@@ -301,13 +315,15 @@ window.SuguAnkiScan = (() => {
             continue;
           }
           try {
-            const entries = await callGemini('scan', { images, sourceLang });
+            const entries = await callGemini('scan', { images, sourceLang, targetLang: app.getTargetLang(), kind: kindSelect.value });
             if (!entries) break;
+            // In a text, marks show which words the reader wants
+            const onlyMarked = entries.some(entry => entry.source === 'text' && entry.marked);
             entries.forEach(entry => {
-              const key = `${sourceLang}\n${entry.word.toLowerCase()}`;
-              if (known.has(key)) return;
-              known.add(key);
-              const item = { ...entry, sourceLang, checked: true, status: 'new', data: null };
+              if (known.has(entry.word)) return;
+              known.add(entry.word);
+              const checked = entry.source !== 'text' || (onlyMarked ? entry.marked : isAtLevel(entry));
+              const item = { ...entry, sourceLang, checked, status: 'new', data: null };
               items.push(item);
               newItems.push(item);
             });
@@ -325,7 +341,7 @@ window.SuguAnkiScan = (() => {
       if (failed) return;
       const found = newItems.length;
       const note = skipped ? `\n${t('toast_scan_skipped', { n: skipped })}` : '';
-      app.showToast(found ? t('toast_scan_found', { n: found }) + note : t('toast_scan_no_new'), found ? 'success' : 'info');
+      app.showToast(found ? t('toast_scan_found', { n: found, selected: newItems.filter(item => item.checked).length }) + note : t('toast_scan_no_new'), found ? 'success' : 'info');
       if (found) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
@@ -363,9 +379,9 @@ window.SuguAnkiScan = (() => {
         item.status = 'generating';
         render();
         try {
-          const { word, meaning, example, sourceLang } = item;
+          const { word, meaning, example, source, sourceLang } = item;
           const card = await callGemini('generate', {
-            word, meaning, example, sourceLang, targetLang, customFieldsList: app.getCustomFieldsList(sourceLang)
+            word, meaning, example, source, sourceLang, targetLang, customFieldsList: app.getCustomFieldsList(sourceLang)
           });
           if (!card) {
             item.status = 'new'; // stopped before it was sent
@@ -468,6 +484,15 @@ window.SuguAnkiScan = (() => {
     }
 
     // --- Events ---
+    kindSelect.value = localStorage.getItem(KIND_KEY) || 'auto';
+    kindSelect.addEventListener('change', () => localStorage.setItem(KIND_KEY, kindSelect.value));
+    levelSelect.value = localStorage.getItem(LEVEL_KEY) || 'B1';
+    levelSelect.addEventListener('change', () => {
+      localStorage.setItem(LEVEL_KEY, levelSelect.value);
+      items.filter(item => item.level && needsCard(item)).forEach(item => { item.checked = isAtLevel(item) && !isSkipped(item); });
+      update();
+    });
+
     const cameraBtn = $('scan-camera-btn');
     cameraBtn.classList.toggle('hide', !app.isAndroidApp);
     cameraBtn.addEventListener('click', () => cameraInput.click());
@@ -505,7 +530,7 @@ window.SuguAnkiScan = (() => {
     });
 
     selectAll.addEventListener('change', () => {
-      items.filter(item => !isFinished(item)).forEach(item => { item.checked = selectAll.checked && !isSkipped(item); });
+      items.filter(item => !isFinished(item)).forEach(item => { item.checked = selectAll.checked && isVisible(item) && !isSkipped(item); });
       update();
     });
     markedBtn.addEventListener('click', () => {

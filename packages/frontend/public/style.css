@@ -971,6 +971,24 @@ button.status-badge {
   border-top-color: var(--accent-primary);
 }
 
+.scan-toolbar {
+  flex-wrap: wrap;
+}
+
+.scan-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.scan-option select {
+  width: auto;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.85rem;
+}
+
 .scan-link-btn {
   background: none;
   border: none;
