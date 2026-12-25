@@ -82,7 +82,7 @@ Each word is a note with separate fields for the word, meaning, example, and so 
 ---
 
 ### 🛠️ Development (Running from Source)
-1. Install [Node.js](https://nodejs.org/).
+1. Install [Node.js](https://nodejs.org/) 22 or later.
 2. Run `npm install` in the root folder.
 3. Run `npm run start:windows` to launch the desktop application.
    *(You can also run `npm run dev` if you only want to start the local backend server).*
@@ -166,7 +166,7 @@ Ankiに接続していれば、AIを使う前に、SuguAnkiで作ったカード
 ---
 
 ### 🛠️ 開発者向け (ソースコードから起動する場合)
-1. [Node.js](https://nodejs.org/) をインストールします。
+1. [Node.js](https://nodejs.org/)（22以降）をインストールします。
 2. コマンドプロンプト等でルートフォルダを開き、`npm install` を実行します。
 3. `npm run start:windows` を実行すると、デスクトップアプリが立ち上がります。
 
