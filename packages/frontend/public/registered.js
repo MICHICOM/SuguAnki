@@ -46,20 +46,31 @@ window.SuguAnkiRegistered = (() => {
     };
   }
 
-  // Regular expression for a word in the card HTML
+  // Regular expression for a word in HTML
   const toPattern = word => word
     .replace(/[\\.+*?()|[\]{}^$]/g, '\\$&')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/["'‘’]/g, '[^<]{1,6}') // Anki's editor may rewrite how quotes are encoded
     .replace(/ /g, '(?: |&nbsp;)');
 
-  // Search in Anki's browser syntax for the word element of the card HTML (see
-  // generateFrontHtml in app.js). One expression for all words makes Anki read its notes
-  // only once, so the number of words hardly matters. Matches are verified in parseNote.
-  const searchQuery = words => `"re:anki-word-text\\">(?:${words.map(toPattern).join('|')})</span>"`;
+  // Search in Anki's browser syntax for the field "Word" (see card.js), or for the word in
+  // cards made up to v1.2.0, which had the HTML of the whole card in their fields.
+  // One expression for all words makes Anki read its notes only once, so the number of
+  // words hardly matters. Matches are verified in parseNote.
+  function searchQuery(words) {
+    const pattern = `(?:${words.map(toPattern).join('|')})`;
+    return `(note:SuguAnki* "Word:re:^${pattern}$") OR "re:anki-word-text\\">${pattern}</span>"`;
+  }
 
-  function parseNote(html) {
-    const doc = new DOMParser().parseFromString(html, 'text/html');
+  // fields: { name: HTML }
+  function parseNote(fields) {
+    const parse = html => new DOMParser().parseFromString(html || '', 'text/html');
+    if ('Word' in fields) {
+      const [word, article, meaning, language] = ['Word', 'Article', 'Meaning', 'Language']
+        .map(name => parse(fields[name]).body.textContent.trim());
+      return { word, article, meaning, language };
+    }
+    const doc = parse(Object.values(fields).join(''));
     const text = selector => {
       const el = doc.querySelector(selector);
       return el ? el.textContent.trim() : '';
@@ -67,7 +78,11 @@ window.SuguAnkiRegistered = (() => {
     return { word: text('.anki-word-text'), article: text('.anki-article'), meaning: text('.anki-value.meaning') };
   }
 
-  // searchNotes(query) resolves to the HTML of all fields of each matching note.
+  // Old cards don't know their language, and it may have been detected automatically
+  const isKnown = language => language && language !== 'Auto-detect';
+  const isSameLanguage = (a, b) => !isKnown(a) || !isKnown(b) || a === b;
+
+  // searchNotes(query) resolves to the fields of each matching note.
   // Resolves to a Map from each registered word to its cards: [{ word, article, meaning }]
   async function find(searchNotes, words, sourceLang) {
     const found = new Map();
@@ -75,7 +90,7 @@ window.SuguAnkiRegistered = (() => {
     if (wanted.size === 0) return found;
 
     const cardsByWord = new Map();
-    (await searchNotes(searchQuery([...wanted]))).map(parseNote).filter(card => card.word).forEach(card => {
+    (await searchNotes(searchQuery([...wanted]))).map(parseNote).filter(card => card.word && isSameLanguage(card.language, sourceLang)).forEach(card => {
       const key = normalize(card.word);
       cardsByWord.set(key, [...(cardsByWord.get(key) || []), card]);
     });

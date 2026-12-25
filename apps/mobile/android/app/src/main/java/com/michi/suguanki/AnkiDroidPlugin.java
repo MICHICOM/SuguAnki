@@ -14,10 +14,15 @@ import com.getcapacitor.PermissionState;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import android.text.TextUtils;
 import android.util.Log;
 
+import org.json.JSONObject;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @CapacitorPlugin(
     name = "AnkiDroid",
@@ -36,6 +41,9 @@ public class AnkiDroidPlugin extends Plugin {
     private static final Uri DECKS_URI = Uri.withAppendedPath(AUTHORITY_URI, "decks");
     private static final Uri MODELS_URI = Uri.withAppendedPath(AUTHORITY_URI, "models");
     private static final Uri NOTES_URI = Uri.withAppendedPath(AUTHORITY_URI, "notes");
+
+    // Separates fields and field names in AnkiDroid's API
+    private static final String FIELD_SEPARATOR = "\u001f";
 
     @PluginMethod
     public void checkPermission(PluginCall call) {
@@ -133,6 +141,110 @@ public class AnkiDroidPlugin extends Plugin {
         }
     }
 
+    /** Returns the names of all note types. */
+    @PluginMethod
+    public void getNoteTypes(PluginCall call) {
+        if (getPermissionState("database") != PermissionState.GRANTED) {
+            call.reject("Permission denied. Database access is required.");
+            return;
+        }
+
+        try {
+            JSArray names = new JSArray();
+            for (NoteType noteType : queryNoteTypes(getContext().getContentResolver())) {
+                names.put(noteType.name);
+            }
+            JSObject ret = new JSObject();
+            ret.put("noteTypes", names);
+            call.resolve(ret);
+        } catch (SecurityException se) {
+            call.reject("Security Exception: Please ensure 'AnkiDroid API を有効にする' is turned ON in AnkiDroid.");
+        } catch (Exception e) {
+            call.reject("Failed to get note types: " + e.getMessage());
+        }
+    }
+
+    /** Creates a note type. templates: [{ Name, Front, Back }] */
+    @PluginMethod
+    public void createNoteType(PluginCall call) {
+        if (getPermissionState("database") != PermissionState.GRANTED) {
+            call.reject("Permission denied. Database access is required.");
+            return;
+        }
+
+        String name = call.getString("name");
+        String css = call.getString("css");
+        JSArray fields = call.getArray("fields");
+        JSArray templates = call.getArray("templates");
+        if (name == null || css == null || fields == null || templates == null) {
+            call.reject("name, css, fields and templates are required");
+            return;
+        }
+
+        try {
+            ContentResolver resolver = getContext().getContentResolver();
+            ContentValues values = new ContentValues();
+            values.put("name", name);
+            values.put("field_names", TextUtils.join(FIELD_SEPARATOR, fields.toList()));
+            values.put("num_cards", templates.length());
+            values.put("css", css);
+            Uri noteTypeUri = resolver.insert(MODELS_URI, values);
+            if (noteTypeUri == null) {
+                call.reject("Failed to create note type");
+                return;
+            }
+
+            // AnkiDroid has created placeholder templates
+            for (int i = 0; i < templates.length(); i++) {
+                JSONObject template = templates.getJSONObject(i);
+                ContentValues templateValues = new ContentValues();
+                templateValues.put("card_template_name", template.getString("Name"));
+                templateValues.put("question_format", template.getString("Front"));
+                templateValues.put("answer_format", template.getString("Back"));
+                Uri templateUri = noteTypeUri.buildUpon().appendPath("templates").appendPath(String.valueOf(i)).build();
+                resolver.update(templateUri, templateValues, null, null);
+            }
+            call.resolve();
+        } catch (SecurityException se) {
+            call.reject("Security Exception: Please ensure 'AnkiDroid API を有効にする' is turned ON in AnkiDroid.");
+        } catch (Exception e) {
+            call.reject("Failed to create note type: " + e.getMessage());
+        }
+    }
+
+    /** Changes the design of all cards of a note type. */
+    @PluginMethod
+    public void updateNoteTypeCss(PluginCall call) {
+        if (getPermissionState("database") != PermissionState.GRANTED) {
+            call.reject("Permission denied. Database access is required.");
+            return;
+        }
+
+        String name = call.getString("name");
+        String css = call.getString("css");
+        if (name == null || css == null) {
+            call.reject("name and css are required");
+            return;
+        }
+
+        try {
+            ContentResolver resolver = getContext().getContentResolver();
+            NoteType noteType = findNoteType(resolver, name);
+            if (noteType == null) {
+                call.reject("Note type not found in AnkiDroid: " + name);
+                return;
+            }
+            ContentValues values = new ContentValues();
+            values.put("css", css);
+            resolver.update(Uri.withAppendedPath(MODELS_URI, String.valueOf(noteType.id)), values, null, null);
+            call.resolve();
+        } catch (SecurityException se) {
+            call.reject("Security Exception: Please ensure 'AnkiDroid API を有効にする' is turned ON in AnkiDroid.");
+        } catch (Exception e) {
+            call.reject("Failed to update note type: " + e.getMessage());
+        }
+    }
+
     @PluginMethod
     public void addNote(PluginCall call) {
         if (getPermissionState("database") != PermissionState.GRANTED) {
@@ -141,10 +253,11 @@ public class AnkiDroidPlugin extends Plugin {
         }
 
         String deckName = call.getString("deckName");
+        String noteTypeName = call.getString("noteType");
         JSObject fieldsObj = call.getObject("fields");
         
-        if (deckName == null || fieldsObj == null) {
-            call.reject("deckName and fields are required");
+        if (deckName == null || noteTypeName == null || fieldsObj == null) {
+            call.reject("deckName, noteType and fields are required");
             return;
         }
 
@@ -158,31 +271,27 @@ public class AnkiDroidPlugin extends Plugin {
                 return;
             }
 
-            // 2. Get Model ID (basic or fallback to first)
-            long modelId = getModelId(resolver, "Basic");
-            if (modelId == -1) {
-                modelId = getModelId(resolver, "基本");
-            }
-            if (modelId == -1) {
-                modelId = getFirstModelId(resolver);
-            }
-
-            if (modelId == -1) {
-                call.reject("No card models (note types) found in AnkiDroid. Please create at least one card type.");
+            // 2. Get the note type
+            NoteType noteType = findNoteType(resolver, noteTypeName);
+            if (noteType == null) {
+                call.reject("Note type not found in AnkiDroid: " + noteTypeName);
                 return;
             }
 
-            // 3. Insert Note
-            String front = fieldsObj.getString("Front");
-            String back = fieldsObj.getString("Back");
-            
+            // 3. Insert Note. AnkiDroid takes the fields in the order of the note type, in which
+            // the user may have moved, added or removed some.
+            StringBuilder flds = new StringBuilder();
+            for (int i = 0; i < noteType.fieldNames.length; i++) {
+                if (i > 0) flds.append(FIELD_SEPARATOR);
+                flds.append(fieldsObj.optString(noteType.fieldNames[i], ""));
+            }
+
             ContentValues noteValues = new ContentValues();
-            noteValues.put("mid", modelId);
+            noteValues.put("mid", noteType.id);
             noteValues.put("tags", "SuguAnki");
-            // Basic fields are separated by unit separator (\u001f)
-            noteValues.put("flds", front + "\u001f" + back);
+            noteValues.put("flds", flds.toString());
             
-            Log.i("SuguAnki", "Attempting to insert note for Deck ID: " + deckId + ", Model ID: " + modelId);
+            Log.i("SuguAnki", "Attempting to insert note for Deck ID: " + deckId + ", Model ID: " + noteType.id);
 
             Uri newNoteUri = resolver.insert(NOTES_URI, noteValues);
             if (newNoteUri != null) {
@@ -223,7 +332,7 @@ public class AnkiDroidPlugin extends Plugin {
         }
     }
 
-    /** Returns the fields of every note matching a search in Anki's browser syntax. */
+    /** Returns the fields ({ name: value }) of every note matching a search in Anki's browser syntax. */
     @PluginMethod
     public void findNotes(PluginCall call) {
         if (getPermissionState("database") != PermissionState.GRANTED) {
@@ -238,12 +347,25 @@ public class AnkiDroidPlugin extends Plugin {
         }
 
         // AnkiDroid takes the search text as the selection, and returns null if nothing matches
-        try (Cursor cursor = getContext().getContentResolver().query(NOTES_URI, new String[]{"_id", "flds"}, query, null, null)) {
+        ContentResolver resolver = getContext().getContentResolver();
+        try (Cursor cursor = resolver.query(NOTES_URI, new String[]{"_id", "mid", "flds"}, query, null, null)) {
             JSArray notes = new JSArray();
-            if (cursor != null) {
+            if (cursor != null && cursor.getCount() > 0) {
+                Map<Long, String[]> fieldNames = new HashMap<>();
+                for (NoteType noteType : queryNoteTypes(resolver)) {
+                    fieldNames.put(noteType.id, noteType.fieldNames);
+                }
+                int noteTypeIndex = cursor.getColumnIndexOrThrow("mid");
                 int fieldsIndex = cursor.getColumnIndexOrThrow("flds");
                 while (cursor.moveToNext()) {
-                    notes.put(cursor.getString(fieldsIndex));
+                    String[] names = fieldNames.get(cursor.getLong(noteTypeIndex));
+                    if (names == null) continue;
+                    String[] values = cursor.getString(fieldsIndex).split(FIELD_SEPARATOR, -1);
+                    JSObject note = new JSObject();
+                    for (int i = 0; i < Math.min(names.length, values.length); i++) {
+                        note.put(names[i], values[i]);
+                    }
+                    notes.put(note);
                 }
             }
             JSObject ret = new JSObject();
@@ -289,50 +411,31 @@ public class AnkiDroidPlugin extends Plugin {
         return id;
     }
 
-    private long getModelId(ContentResolver resolver, String modelName) {
-        Cursor cursor = resolver.query(MODELS_URI, new String[]{"_id", "name"}, null, null, null);
-        long id = -1;
-        if (cursor != null) {
-            while (cursor.moveToNext()) {
-                int nameIndex = cursor.getColumnIndex("name");
-                if (nameIndex != -1) {
-                    String name = cursor.getString(nameIndex);
-                    if (modelName.equals(name)) {
-                        int idIndex = cursor.getColumnIndex("_id");
-                        if (idIndex != -1) {
-                            id = cursor.getLong(idIndex);
-                            break;
-                        }
-                    }
-                }
-            }
-            cursor.close();
-        }
-        return id;
+    private static class NoteType {
+        long id;
+        String name;
+        String[] fieldNames;
     }
 
-    private long getFirstModelId(ContentResolver resolver) {
-        Cursor cursor = resolver.query(MODELS_URI, new String[]{"_id", "type"}, null, null, null);
-        long id = -1;
-        if (cursor != null) {
-            while (cursor.moveToNext()) {
-                int typeIndex = cursor.getColumnIndex("type");
-                int type = -1;
-                if (typeIndex != -1) {
-                    type = cursor.getInt(typeIndex);
-                }
-                
-                // type 0 is normal model. We want to avoid cloze models (type 1)
-                if (type == 0 || typeIndex == -1) {
-                    int idIndex = cursor.getColumnIndex("_id");
-                    if (idIndex != -1) {
-                        id = cursor.getLong(idIndex);
-                        break;
-                    }
-                }
+    private List<NoteType> queryNoteTypes(ContentResolver resolver) {
+        List<NoteType> noteTypes = new ArrayList<>();
+        try (Cursor cursor = resolver.query(MODELS_URI, new String[]{"_id", "name", "field_names"}, null, null, null)) {
+            while (cursor != null && cursor.moveToNext()) {
+                NoteType noteType = new NoteType();
+                noteType.id = cursor.getLong(cursor.getColumnIndexOrThrow("_id"));
+                noteType.name = cursor.getString(cursor.getColumnIndexOrThrow("name"));
+                noteType.fieldNames = cursor.getString(cursor.getColumnIndexOrThrow("field_names")).split(FIELD_SEPARATOR, -1);
+                noteTypes.add(noteType);
             }
-            cursor.close();
         }
-        return id;
+        return noteTypes;
+    }
+
+    /** Returns null if there is no such note type. */
+    private NoteType findNoteType(ContentResolver resolver, String name) {
+        for (NoteType noteType : queryNoteTypes(resolver)) {
+            if (noteType.name.equals(name)) return noteType;
+        }
+        return null;
     }
 }
