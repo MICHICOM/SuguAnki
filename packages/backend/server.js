@@ -131,6 +131,20 @@ app.post('/api/config', (req, res) => {
   }
 });
 
+// Check a Gemini API key before saving it
+app.post('/api/config/check', async (req, res) => {
+  const { geminiApiKey, model } = req.body;
+  if (typeof geminiApiKey !== 'string' || !geminiApiKey.trim()) {
+    return res.status(400).json({ error: 'API key is required and must be a string' });
+  }
+  try {
+    await gemini.checkKey({ apiKey: geminiApiKey.trim(), model });
+    res.json({ success: true });
+  } catch (error) {
+    res.status(502).json({ error: error.message });
+  }
+});
+
 // 3. Get Anki Connection Status & Decks
 app.get('/api/anki/status', async (req, res) => {
   try {
@@ -187,20 +201,38 @@ function geminiRoute(call, validate) {
 
 const isNonEmptyString = value => typeof value === 'string' && value.trim() !== '';
 
-app.post('/api/generate', geminiRoute(gemini.generate, ({ word, meaning, example }) => {
+app.post('/api/generate', geminiRoute(gemini.generate, ({ word, meaning, example, source }) => {
   if (!isNonEmptyString(word)) throw new Error('Word is required and must be a string.');
-  return { word, meaning: String(meaning || ''), example: String(example || '') };
+  return { word, meaning: String(meaning || ''), example: String(example || ''), source: source === 'text' ? 'text' : 'list' };
 }));
 
 const MAX_SCAN_IMAGES = 5; // the whole page and its four quarters (see scan.js)
 
-app.post('/api/scan', geminiRoute(gemini.scan, ({ images }) => {
+app.post('/api/scan', geminiRoute(gemini.scan, ({ images, kind = 'auto' }) => {
   const isImage = image => !!image && gemini.IMAGE_MIME_TYPES.includes(image.mimeType) && isNonEmptyString(image.data);
   if (!Array.isArray(images) || images.length === 0 || images.length > MAX_SCAN_IMAGES || !images.every(isImage)) {
     throw new Error('JPEG, PNG or WebP images are required.');
   }
-  return { images: images.map(({ mimeType, data }) => ({ mimeType, data })) };
+  if (!gemini.SCAN_KINDS.includes(kind)) throw new Error('Unknown kind of page.');
+  return { kind, images: images.map(({ mimeType, data }) => ({ mimeType, data })) };
 }));
+
+// Words read from a page: dictionary forms, then difficulty
+const MAX_WORDS = 200; // see scan.js
+
+const validateWords = ({ items }) => {
+  if (!Array.isArray(items) || items.length === 0 || items.length > MAX_WORDS || !items.every(item => item && isNonEmptyString(item.word))) {
+    throw new Error(`Between 1 and ${MAX_WORDS} words are required.`);
+  }
+  return {
+    items: items.map(({ word, meaning, example, source }) => ({
+      word, meaning: String(meaning || ''), example: String(example || ''), source: source === 'text' ? 'text' : 'list'
+    }))
+  };
+};
+
+app.post('/api/normalize-words', geminiRoute(gemini.normalizeWords, validateWords));
+app.post('/api/label-words', geminiRoute(gemini.labelWords, validateWords));
 
 // 6. Add Note to Anki
 app.post('/api/anki/add', async (req, res) => {

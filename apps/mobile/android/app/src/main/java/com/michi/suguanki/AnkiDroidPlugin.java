@@ -2,6 +2,7 @@ package com.michi.suguanki;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import com.getcapacitor.JSObject;
@@ -41,7 +42,17 @@ public class AnkiDroidPlugin extends Plugin {
         JSObject ret = new JSObject();
         boolean hasPermission = getPermissionState("database") == PermissionState.GRANTED;
         ret.put("granted", hasPermission);
+        ret.put("installed", isAnkiDroidInstalled());
         call.resolve(ret);
+    }
+
+    private boolean isAnkiDroidInstalled() {
+        try {
+            getContext().getPackageManager().getPackageInfo("com.ichi2.anki", 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
     }
 
     @PluginMethod

@@ -1,9 +1,15 @@
-// Page scan: read vocabulary from photos of pages, create cards for the selected
-// words one by one, then review and register them. Used by app.js.
+// Page scan: read the words on photos of pages, find their dictionary forms and rate
+// their difficulty. Then create cards for the words the user selects, one by one, and
+// review and register them. Used by app.js.
 window.SuguAnkiScan = (() => {
   const STORAGE_KEY = 'suguanki_scan_items';
+  const KIND_KEY = 'suguanki_scan_kind';
+  const LEVEL_KEY = 'suguanki_scan_level';
+  const SORT_KEY = 'suguanki_scan_sort';
   const MAX_IMAGE_SIZE = 1600; // long side of each image sent, in pixels
-  const PARALLEL_REQUESTS = 3; // cards created at the same time
+  const PARALLEL_REQUESTS = 3;
+  const NORMALIZE_BATCH = 80; // words per request
+  const LABEL_BATCH = 200;
   const MAX_FAILURES_IN_A_ROW = 3; // then stop: likely offline or a wrong API key
   const MAX_QUOTA_WAITS = 5; // per request
   const CROP_SIZE = 0.56; // of the page width/height, so neighboring crops overlap
@@ -43,12 +49,18 @@ window.SuguAnkiScan = (() => {
     const list = $('scan-list');
     const selectAll = $('scan-select-all');
     const markedBtn = $('scan-marked-btn');
+    const kindSelect = $('scan-kind-select');
+    const levelSelect = $('scan-level-select');
+    const sortSelect = $('scan-sort-select');
+    const resumeBtn = $('scan-resume-btn');
     const generateBtn = $('scan-generate-btn');
     const registerBtn = $('scan-register-btn');
     const cameraInput = $('scan-camera-input');
     const fileInput = $('scan-file-input');
 
-    // Item: { word, meaning, example, marked, sourceLang, checked, status, data, lookedUp, inAnki }
+    // Item: { word, meaning, example, marked, source, pending, level, sourceLang, checked, status, data, lookedUp, inAnki }
+    // source: see scan() in gemini.js
+    // pending: the next step a word still needs before it can be selected: "normalize" -> "label"
     // status: new -> generating -> done | error, done -> added | duplicate
     // data: the generated card, the same object the field editor modifies
     // lookedUp/inAnki: whether Anki was searched for the word, and whether it has a card
@@ -78,11 +90,24 @@ window.SuguAnkiScan = (() => {
 
     const needsCard = item => item.status === 'new' || item.status === 'error';
     const isFinished = item => item.status === 'added' || item.status === 'duplicate';
-    const toGenerate = () => items.filter(item => item.checked && needsCard(item) && item.word.trim());
-    const toRegister = () => items.filter(item => item.checked && item.status === 'done');
+    // Cards are created and registered in the order the list is sorted
+    const toGenerate = () => sorted(items).filter(item => item.checked && !item.pending && needsCard(item) && item.word.trim());
+    const toRegister = () => sorted(items).filter(item => item.checked && item.status === 'done');
 
     // Already in Anki: only selected one by one, to not spend requests by accident
     const isSkipped = item => needsCard(item) && !!item.inAnki;
+
+    // Selected words are always visible, so that no card is created unnoticed
+    const isVisible = item => !item.level || item.level >= levelSelect.value || item.checked || item.marked || !needsCard(item);
+
+    function sorted(list) {
+      const label = item => (item.data ? item.data.baseForm : item.word);
+      const byWord = (a, b) => label(a).localeCompare(label(b), undefined, { sensitivity: 'base' });
+      // Words without a level come last
+      const byLevel = direction => (a, b) => (!a.level || !b.level ? !a.level - !b.level : direction * a.level.localeCompare(b.level));
+      const compare = { hard: byLevel(-1), easy: byLevel(1), word: byWord }[sortSelect.value];
+      return compare ? [...list].sort(compare) : list; // the sort is stable
+    }
 
     // Deselects words that already have a card in Anki and returns how many there were.
     // Each word is looked up once, so the user can select it again.
@@ -119,7 +144,7 @@ window.SuguAnkiScan = (() => {
       }
 
       const scrollTop = list.scrollTop;
-      list.replaceChildren(...items.map(renderItem));
+      list.replaceChildren(...sorted(items.filter(isVisible)).map(renderItem));
       list.scrollTop = scrollTop;
       renderControls();
     }
@@ -130,17 +155,23 @@ window.SuguAnkiScan = (() => {
       $('scan-stop-btn').classList.toggle('hide', !progress || !progress.canStop || stopRequested);
 
       const busy = !!progress;
-      [cameraInput, fileInput, $('scan-camera-btn'), $('scan-pick-btn'), $('scan-clear-btn')].forEach(el => { el.disabled = busy; });
+      [cameraInput, fileInput, kindSelect, $('scan-camera-btn'), $('scan-pick-btn'), $('scan-clear-btn')].forEach(el => { el.disabled = busy; });
 
-      const selectable = items.filter(item => !isFinished(item));
-      const inBulk = selectable.filter(item => !isSkipped(item));
+      const selectable = items.filter(item => !isFinished(item) && !item.pending);
+      const inBulk = selectable.filter(item => isVisible(item) && !isSkipped(item));
       const checkedInBulk = inBulk.filter(item => item.checked);
       const anyChecked = selectable.some(item => item.checked);
       $('scan-toolbar').classList.toggle('hide', selectable.length === 0);
       selectAll.checked = inBulk.length > 0 && checkedInBulk.length === inBulk.length;
       selectAll.indeterminate = anyChecked && !selectAll.checked;
-      selectAll.disabled = markedBtn.disabled = busy;
+      selectAll.disabled = markedBtn.disabled = levelSelect.disabled = sortSelect.disabled = busy;
       markedBtn.classList.toggle('hide', !inBulk.some(item => item.marked));
+      $('scan-level').classList.toggle('hide', !selectable.some(item => item.level));
+      $('scan-level').title = t('scan_level_title');
+
+      const pending = items.filter(item => item.pending).length;
+      resumeBtn.textContent = t('scan_resume', { n: pending });
+      resumeBtn.classList.toggle('hide', busy || pending === 0);
 
       const generating = toGenerate();
       generateBtn.textContent = t('scan_generate', { n: generating.length });
@@ -168,7 +199,7 @@ window.SuguAnkiScan = (() => {
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.checked = item.checked;
-      checkbox.disabled = !!progress || isFinished(item);
+      checkbox.disabled = !!progress || !!item.pending || isFinished(item);
       checkbox.setAttribute('aria-label', label);
       checkbox.addEventListener('change', () => {
         item.checked = checkbox.checked;
@@ -183,10 +214,10 @@ window.SuguAnkiScan = (() => {
         const input = document.createElement('input');
         input.type = 'text';
         input.value = item.word;
-        input.disabled = !!progress;
+        input.disabled = !!progress || !!item.pending;
         input.addEventListener('input', () => {
           item.word = input.value;
-          if (item.inAnki) status.remove(); // was about the previous spelling
+          if (status) status.remove(); // was about the previous spelling
           item.lookedUp = item.inAnki = false;
           saveItems();
           renderControls();
@@ -211,10 +242,10 @@ window.SuguAnkiScan = (() => {
         openBtn.addEventListener('click', () => openItem(item));
         return openBtn;
       }
+      if (item.pending) return element('span', 'scan-item-status', t('scan_pending'));
       if (item.status !== 'new') return element('span', `scan-item-status ${item.status}`, t(`scan_status_${item.status}`));
-      if (item.inAnki) return element('span', 'scan-item-status', t('scan_in_anki'));
-      if (item.marked) return element('span', 'scan-item-status', t('scan_marked'));
-      return null;
+      const notes = [item.inAnki && t('scan_in_anki'), item.marked && t('scan_marked'), item.level].filter(note => note);
+      return notes.length > 0 ? element('span', 'scan-item-status', notes.join(' · ')) : null;
     }
 
     function openItem(item) {
@@ -224,7 +255,8 @@ window.SuguAnkiScan = (() => {
     }
 
     // --- Actions ---
-    // Runs one long action at a time and keeps the progress line up to date
+    // Runs one long action at a time and keeps the progress line up to date.
+    // Resolves to false if the user stopped it.
     async function run(key, n, canStop, action) {
       stopRequested = false;
       progress = { key, i: 0, n, canStop };
@@ -234,10 +266,28 @@ window.SuguAnkiScan = (() => {
           progress.i = i;
           renderControls();
         });
+        return !stopRequested;
       } finally {
         progress = null;
         update();
       }
+    }
+
+    // Runs action(entry) for each entry, a few at a time, until one fails or the user stops
+    async function inParallel(entries, action) {
+      const queue = [...entries];
+      let error = null;
+      const work = async () => {
+        while (queue.length > 0 && !stopRequested && !error) {
+          try {
+            await action(queue.shift());
+          } catch (e) {
+            error = e;
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: PARALLEL_REQUESTS }, work));
+      if (error) throw error;
     }
 
     // Calls Gemini, waiting as long as the per-minute quota requires. Resolves to null
@@ -283,50 +333,154 @@ window.SuguAnkiScan = (() => {
       }
 
       const sourceLang = app.getSourceLang();
-      const known = new Set(items.map(item => `${item.sourceLang}\n${item.word.trim().toLowerCase()}`));
-      const newItems = [];
-      let skipped = 0;
-      let failed = false;
+      const known = SuguAnkiRegistered.createWordIndex(sourceLang);
+      items.filter(item => item.sourceLang === sourceLang).forEach(item => known.add(item.word, item));
+      let unreadable = false;
+      let error = null;
 
-      await run('scan_reading', files.length, files.length > 1, async setProgress => {
+      // Step 1: all words, page by page
+      const finished = await run('scan_reading', files.length, files.length > 1, async setProgress => {
         for (let i = 0; i < files.length && !stopRequested; i++) {
           setProgress(i + 1);
           let images;
           try {
             images = await prepareImages(files[i]);
-          } catch (error) {
-            console.error('Failed to read image:', error);
+          } catch (e) {
+            console.error('Failed to read image:', e);
             app.showToast(t('toast_scan_unreadable'), 'error');
-            failed = true;
+            unreadable = true;
             continue;
           }
           try {
-            const entries = await callGemini('scan', { images, sourceLang });
+            const entries = await callGemini('scan', { images, sourceLang, kind: kindSelect.value });
             if (!entries) break;
             entries.forEach(entry => {
-              const key = `${sourceLang}\n${entry.word.toLowerCase()}`;
-              if (known.has(key)) return;
-              known.add(key);
-              const item = { ...entry, sourceLang, checked: true, status: 'new', data: null };
+              if (known.get(entry.word)) return;
+              const item = { ...entry, sourceLang, pending: 'normalize', checked: false, status: 'new', data: null };
+              known.add(entry.word, item);
               items.push(item);
-              newItems.push(item);
             });
-            skipped += await skipRegistered(newItems);
             update();
-          } catch (error) {
-            app.showGeminiError(error);
-            failed = true;
+          } catch (e) {
+            error = e;
             break;
           }
         }
       });
+      if (error) app.showGeminiError(error);
+      if (error || !finished) return; // what was read can be continued with the resume button
 
-      // Keep the error message visible if something went wrong
-      if (failed) return;
-      const found = newItems.length;
+      const result = await prepareItems();
+      // Keep the message about an unreadable image visible
+      if (!unreadable || result.error) reportPrepared(result);
+    }
+
+    // Steps 2 and 3 for all words that still need them. Each step is saved, so it can be
+    // continued after an error, a stop, or a restart.
+    async function prepareItems() {
+      const targets = items.filter(item => item.pending);
+      let skipped = 0;
+      try {
+        if (!await runStep('scan_normalizing', 'normalize', NORMALIZE_BATCH, normalizeBatch, async () => {
+          skipped = await skipRegistered(mergeDuplicates());
+        })) return { stopped: true };
+        if (!await runStep('scan_labeling', 'label', LABEL_BATCH, labelBatch)) return { stopped: true };
+      } catch (error) {
+        return { error };
+      }
+      return { found: targets.filter(item => items.includes(item)).length, skipped };
+    }
+
+    function reportPrepared({ found, skipped, error, stopped }) {
+      if (stopped) return;
+      if (error) {
+        app.showGeminiError(error);
+        return;
+      }
       const note = skipped ? `\n${t('toast_scan_skipped', { n: skipped })}` : '';
       app.showToast(found ? t('toast_scan_found', { n: found }) + note : t('toast_scan_no_new'), found ? 'success' : 'info');
       if (found) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Sends the words waiting for a step in batches of one language each.
+    // Resolves to false if the user stopped it.
+    async function runStep(key, step, batchSize, action, finish = () => {}) {
+      const waiting = items.filter(item => item.pending === step);
+      const batches = [];
+      new Set(waiting.map(item => item.sourceLang)).forEach(sourceLang => {
+        const group = waiting.filter(item => item.sourceLang === sourceLang);
+        for (let i = 0; i < group.length; i += batchSize) batches.push(group.slice(i, i + batchSize));
+      });
+      let done = 0;
+      return run(key, waiting.length, true, async setProgress => {
+        try {
+          await inParallel(batches, async batch => {
+            if (!await action(batch)) return;
+            done += batch.length;
+            saveItems();
+            setProgress(done);
+            render();
+          });
+        } finally {
+          await finish();
+        }
+      });
+    }
+
+    async function normalizeBatch(batch) {
+      const results = await callGemini('normalizeWords', {
+        items: batch.map(({ word, meaning, example, source }) => ({ word, meaning, example, source })),
+        sourceLang: batch[0].sourceLang,
+        targetLang: app.getTargetLang()
+      });
+      if (!results) return false;
+      batch.forEach((item, i) => {
+        const { word, meaning } = results[i];
+        // Not worth a card (a name, a number), unless the book or the reader says it is
+        if (!word && item.source === 'text' && !item.marked) {
+          items.splice(items.indexOf(item), 1);
+          return;
+        }
+        Object.assign(item, { word: word || item.word, meaning, pending: 'label' });
+      });
+      return true;
+    }
+
+    async function labelBatch(batch) {
+      const levels = await callGemini('labelWords', {
+        items: batch.map(({ word, meaning }) => ({ word, meaning })),
+        sourceLang: batch[0].sourceLang
+      });
+      if (!levels) return false;
+      batch.forEach((item, i) => Object.assign(item, { level: levels[i], pending: undefined }));
+      return true;
+    }
+
+    // Different forms of a word have become the same. Returns the new words that are left.
+    // A vocabulary list is preselected; from a text, the user chooses.
+    function mergeDuplicates() {
+      const isNew = item => item.pending === 'label' && !item.lookedUp;
+      const indexes = {};
+      const indexOf = ({ sourceLang }) => indexes[sourceLang] || (indexes[sourceLang] = SuguAnkiRegistered.createWordIndex(sourceLang));
+      items.filter(item => !isNew(item) && item.pending !== 'normalize').forEach(item => indexOf(item).add(item.word, item));
+
+      const fresh = [];
+      items = items.filter(item => {
+        if (!isNew(item)) return true;
+        const known = indexOf(item).get(item.word);
+        if (known) {
+          if (item.marked && !known.marked) {
+            known.marked = true;
+            if (needsCard(known) && !isSkipped(known)) known.checked = true;
+          }
+          return false;
+        }
+        indexOf(item).add(item.word, item);
+        item.checked = item.source !== 'text' || item.marked;
+        fresh.push(item);
+        return true;
+      });
+      return fresh;
     }
 
     async function generateCards() {
@@ -363,9 +517,9 @@ window.SuguAnkiScan = (() => {
         item.status = 'generating';
         render();
         try {
-          const { word, meaning, example, sourceLang } = item;
+          const { word, meaning, example, source, sourceLang } = item;
           const card = await callGemini('generate', {
-            word, meaning, example, sourceLang, targetLang, customFieldsList: app.getCustomFieldsList(sourceLang)
+            word, meaning, example, source, sourceLang, targetLang, customFieldsList: app.getCustomFieldsList(sourceLang)
           });
           if (!card) {
             item.status = 'new'; // stopped before it was sent
@@ -468,6 +622,22 @@ window.SuguAnkiScan = (() => {
     }
 
     // --- Events ---
+    kindSelect.value = localStorage.getItem(KIND_KEY) || 'auto';
+    kindSelect.addEventListener('change', () => localStorage.setItem(KIND_KEY, kindSelect.value));
+    levelSelect.value = localStorage.getItem(LEVEL_KEY) || 'A1';
+    levelSelect.addEventListener('change', () => {
+      localStorage.setItem(LEVEL_KEY, levelSelect.value);
+      render();
+    });
+    sortSelect.value = localStorage.getItem(SORT_KEY) || 'page';
+    sortSelect.addEventListener('change', () => {
+      localStorage.setItem(SORT_KEY, sortSelect.value);
+      render();
+    });
+    resumeBtn.addEventListener('click', async () => {
+      if (!progress) reportPrepared(await prepareItems());
+    });
+
     const cameraBtn = $('scan-camera-btn');
     cameraBtn.classList.toggle('hide', !app.isAndroidApp);
     cameraBtn.addEventListener('click', () => cameraInput.click());
@@ -505,11 +675,11 @@ window.SuguAnkiScan = (() => {
     });
 
     selectAll.addEventListener('change', () => {
-      items.filter(item => !isFinished(item)).forEach(item => { item.checked = selectAll.checked && !isSkipped(item); });
+      items.filter(item => !isFinished(item) && !item.pending).forEach(item => { item.checked = selectAll.checked && isVisible(item) && !isSkipped(item); });
       update();
     });
     markedBtn.addEventListener('click', () => {
-      items.filter(item => !isFinished(item)).forEach(item => { item.checked = item.marked && !isSkipped(item); });
+      items.filter(item => !isFinished(item) && !item.pending).forEach(item => { item.checked = item.marked && !isSkipped(item); });
       update();
     });
     $('scan-stop-btn').addEventListener('click', () => {

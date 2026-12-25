@@ -85,14 +85,14 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"></path><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"></path></svg>
         </button>
         <div class="status-bar">
-          <div id="anki-status" class="status-badge status-offline">
+          <button type="button" id="anki-status" class="status-badge status-offline">
             <span class="status-dot"></span>
             Anki: <span>未接続</span>
-          </div>
-          <div id="gemini-status" class="status-badge status-offline">
+          </button>
+          <button type="button" id="gemini-status" class="status-badge status-offline">
             <span class="status-dot"></span>
             Gemini: <span>未設定</span>
-          </div>
+          </button>
         </div>
       </div>
     </header>
@@ -257,7 +257,15 @@
             <input type="file" id="scan-camera-input" accept="image/*" capture="environment" hidden>
             <input type="file" id="scan-file-input" accept="image/*" multiple hidden>
           </div>
-          <p class="input-tip" id="scan-tip" data-i18n="scan_tip">単語帳やプリントの写真から単語を読み取ります。画像の貼り付けやドラッグもできます（画像はGemini APIに送信されます）。</p>
+          <label class="scan-option">
+            <span data-i18n="scan_kind">読み取る対象</span>
+            <select id="scan-kind-select">
+              <option value="auto" data-i18n="scan_kind_auto">自動</option>
+              <option value="list" data-i18n="scan_kind_list">単語リスト</option>
+              <option value="text" data-i18n="scan_kind_text">文章</option>
+            </select>
+          </label>
+          <p class="input-tip" id="scan-tip" data-i18n="scan_tip">単語帳や文章の写真から単語を読み取ります。画像の貼り付けやドラッグもできます（画像はGemini APIに送信されます）。</p>
         </div>
       </section>
 
@@ -278,8 +286,29 @@
             <span data-i18n="scan_select_all">すべて選択</span>
           </label>
           <button type="button" id="scan-marked-btn" class="scan-link-btn" data-i18n="scan_select_marked">印つきだけ選択</button>
+          <label id="scan-level" class="scan-option">
+            <span data-i18n="scan_level">難しさ</span>
+            <select id="scan-level-select">
+              <option value="A1" data-i18n="scan_level_all">すべて</option>
+              <option value="A2">A2〜</option>
+              <option value="B1">B1〜</option>
+              <option value="B2">B2〜</option>
+              <option value="C1">C1〜</option>
+              <option value="C2">C2</option>
+            </select>
+          </label>
+          <label id="scan-sort" class="scan-option">
+            <span data-i18n="scan_sort">並べ替え</span>
+            <select id="scan-sort-select">
+              <option value="page" data-i18n="scan_sort_page">ページ順</option>
+              <option value="hard" data-i18n="scan_sort_hard">難しい順</option>
+              <option value="easy" data-i18n="scan_sort_easy">やさしい順</option>
+              <option value="word" data-i18n="scan_sort_word">ABC順</option>
+            </select>
+          </label>
         </div>
         <div id="scan-list" class="scan-list"></div>
+        <button type="button" id="scan-resume-btn" class="btn btn-secondary btn-block"></button>
         <button type="button" id="scan-generate-btn" class="btn btn-primary btn-block"></button>
         <button type="button" id="scan-register-btn" class="btn btn-action btn-block"></button>
       </section>
@@ -328,13 +357,14 @@
 
       <!-- TAB CONTENT: GENERAL (formerly API) -->
       <div id="tab-general" class="settings-tab-content">
+        <button type="button" id="open-setup-btn" class="btn btn-secondary btn-block" style="margin-bottom: 15px;" data-i18n="setup_open">はじめての設定ガイドを開く</button>
         <div class="api-key-box">
           <div style="display: flex; justify-content: space-between; align-items: baseline;">
             <label for="gemini-key-input" style="margin-bottom: 8px;">Gemini API Key</label>
             <a href="https://aistudio.google.com/api-keys" target="_blank" style="font-size: 0.75rem; color: var(--accent-primary); text-decoration: none; font-weight: 500;" data-i18n="get_api_key">APIキーの取得はこちら</a>
           </div>
           <div class="input-with-button">
-            <input type="password" id="gemini-key-input" placeholder="AIzaSy...">
+            <input type="password" id="gemini-key-input" placeholder="AQ.… / AIza…">
             <button id="save-key-btn" class="btn btn-secondary" data-i18n="save">保存</button>
           </div>
           <p class="input-tip" data-i18n="api_key_tip">キーはローカル環境の <code>.env</code> ファイルに安全に保存されます。</p>
@@ -427,6 +457,113 @@
     </div>
   </div>
 
+  <!-- Setup Guide (setup.js) -->
+  <div id="setup-modal" class="modal-overlay hide">
+    <div class="modal-content setup-content" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <div class="setup-header">
+        <h3 id="setup-title" data-i18n="setup_title">はじめての設定ガイド</h3>
+        <span id="setup-progress" class="setup-progress"></span>
+        <button type="button" id="setup-close-btn" class="btn btn-icon-only" data-i18n-title="setup_close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="setup-body">
+        <div id="setup-step-welcome">
+          <h4 data-i18n="setup_welcome_title">2つの準備をしましょう</h4>
+          <p data-i18n="setup_welcome_desc"></p>
+          <ol class="setup-overview">
+            <li><strong data-i18n="setup_need_anki"></strong><span data-i18n="setup_need_anki_desc"></span></li>
+            <li><strong data-i18n="setup_need_gemini"></strong><span data-i18n="setup_need_gemini_desc"></span></li>
+          </ol>
+          <label for="setup-app-lang-select">表示言語 / Display language</label>
+          <select id="setup-app-lang-select"></select>
+        </div>
+
+        <div id="setup-step-anki" class="hide">
+          <h4 data-i18n="setup_anki_title">Ankiとつなぐ</h4>
+          <ol class="setup-steps setup-only-desktop">
+            <li>
+              <p data-i18n="setup_anki_1"></p>
+              <a class="btn btn-secondary" href="https://apps.ankiweb.net/" target="_blank" data-i18n="setup_anki_1_link">Ankiのサイトを開く</a>
+            </li>
+            <li>
+              <p data-i18n="setup_anki_2"></p>
+              <img data-setup-image="menu" alt="">
+            </li>
+            <li>
+              <p data-i18n="setup_anki_3"></p>
+              <img data-setup-image="addons" alt="">
+            </li>
+            <li>
+              <p data-i18n="setup_anki_4"></p>
+              <div class="setup-code"><code id="setup-addon-code">2055492159</code><button type="button" id="setup-copy-btn" class="btn btn-secondary" data-i18n="setup_copy">コピー</button></div>
+              <img data-setup-image="code" alt="">
+            </li>
+            <li><p data-i18n="setup_anki_5"></p></li>
+          </ol>
+          <ol class="setup-steps setup-only-android">
+            <li>
+              <p data-i18n="setup_ankidroid_1"></p>
+              <a class="btn btn-secondary" href="https://play.google.com/store/apps/details?id=com.ichi2.anki" target="_blank" data-i18n="setup_ankidroid_1_link">Google Playで開く</a>
+            </li>
+            <li><p data-i18n="setup_ankidroid_2"></p></li>
+            <li>
+              <p data-i18n="setup_ankidroid_3"></p>
+              <button type="button" id="setup-permission-btn" class="btn btn-secondary" data-i18n="setup_ankidroid_3_btn">アクセスを許可する</button>
+            </li>
+          </ol>
+          <details class="setup-only-android">
+            <summary data-i18n="setup_trouble">うまくいかないとき</summary>
+            <p data-i18n="setup_ankidroid_trouble"></p>
+          </details>
+          <p id="setup-anki-status" class="setup-status" role="status"></p>
+        </div>
+
+        <div id="setup-step-gemini" class="hide">
+          <h4 data-i18n="setup_gemini_title">Gemini APIキーを登録する</h4>
+          <ol class="setup-steps">
+            <li>
+              <p data-i18n="setup_gemini_1"></p>
+              <a class="btn btn-secondary" href="https://aistudio.google.com/api-keys" target="_blank" data-i18n="setup_gemini_1_link">Google AI Studioを開く</a>
+            </li>
+            <li><p data-i18n="setup_gemini_2"></p></li>
+            <li>
+              <p data-i18n="setup_gemini_3"></p>
+              <div class="input-with-button">
+                <input type="password" id="setup-key-input" placeholder="AQ.… / AIza…" autocomplete="off" aria-label="Gemini API Key">
+                <button type="button" id="setup-key-save-btn" class="btn btn-primary" data-i18n="setup_key_save">確認して保存</button>
+              </div>
+            </li>
+          </ol>
+          <p id="setup-gemini-status" class="setup-status" role="status"></p>
+          <p class="input-tip" data-i18n="setup_gemini_note"></p>
+        </div>
+
+        <div id="setup-step-languages" class="hide">
+          <h4 data-i18n="setup_languages_title">言語と登録先を選ぶ</h4>
+          <label for="setup-source-lang-select" data-i18n="setup_source_lang">学ぶ言語</label>
+          <select id="setup-source-lang-select"></select>
+          <label for="setup-target-lang-select" data-i18n="setup_target_lang">説明に使う言語</label>
+          <select id="setup-target-lang-select"></select>
+          <label for="setup-deck-select" data-i18n="setup_deck">カードを入れるデッキ</label>
+          <div class="input-with-button">
+            <select id="setup-deck-select"></select>
+            <button type="button" id="setup-new-deck-btn" class="btn btn-secondary" data-i18n="setup_new_deck">新しく作る</button>
+          </div>
+          <p class="input-tip" data-i18n="setup_languages_note"></p>
+          <p id="setup-summary-anki" class="setup-status"></p>
+          <p id="setup-summary-gemini" class="setup-status"></p>
+        </div>
+      </div>
+
+      <div class="modal-buttons">
+        <button type="button" id="setup-back-btn" class="btn btn-secondary"></button>
+        <button type="button" id="setup-next-btn" class="btn btn-primary"></button>
+      </div>
+    </div>
+  </div>
+
   <!-- Licenses Modal -->
   <div id="licenses-modal" class="modal-overlay hide" style="z-index: 120;">
     <div class="modal-content" style="max-width: 500px; max-height: 80vh; overflow-y: auto;">
@@ -461,6 +598,7 @@
   <script src="gemini.js"></script>
   <script src="registered.js"></script>
   <script src="scan.js"></script>
+  <script src="setup.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
