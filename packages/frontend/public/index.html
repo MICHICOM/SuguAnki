@@ -401,13 +401,21 @@
         </div>
 
         <div class="api-key-box" style="margin-top: 15px;">
-          <label for="card-theme-select" data-i18n="card_theme_label">カード出力用CSS (Card Theme)</label>
+          <label for="card-theme-select" data-i18n="card_theme_label">カードのデザイン</label>
           <select id="card-theme-select" style="margin-top: 5px; width: 100%;">
             <option value="default" data-i18n="card_default">Default</option>
             <option value="modern-dark" data-i18n="card_modern_dark">Modern Dark (Indigo)</option>
             <option value="modern-light" data-i18n="card_modern_light">Modern Light</option>
             <option value="nord-dark" data-i18n="card_nord_dark">Nord Dark</option>
           </select>
+          <p class="input-tip" data-i18n="card_theme_hint">変更すると、Ankiに登録済みのカードにも反映されます（v1.2.0以前に登録したカードを除く）。</p>
+          <div class="form-group checkbox-group" style="display: flex; align-items: center; gap: 12px; margin-top: 12px;">
+            <label class="toggle-switch">
+              <input type="checkbox" id="reverse-cards-cb">
+              <span class="slider"></span>
+            </label>
+            <label for="reverse-cards-cb" data-i18n="reverse_cards" style="font-size: 0.85rem; cursor: pointer; color: var(--text-secondary); line-height: 1.3;">逆向きのカード（意味 → 単語）も作る</label>
+          </div>
         </div>
 
         <div class="api-key-box" style="margin-top: 15px;">
@@ -596,6 +604,7 @@
   </div>
   <script src="purify.min.js"></script>
   <script src="gemini.js"></script>
+  <script src="card.js"></script>
   <script src="registered.js"></script>
   <script src="scan.js"></script>
   <script src="setup.js"></script>

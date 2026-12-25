@@ -115,7 +115,10 @@ const translations = {
     custom_fields_setting_desc: "ここで設定した項目をAIが抽出します",
     save_cf_btn: "フィールド設定を保存",
     app_theme_label: "アプリテーマ",
-    card_theme_label: "カード出力用CSS",
+    card_theme_label: "カードのデザイン",
+    card_theme_hint: "変更すると、Ankiに登録済みのカードにも反映されます（v1.2.0以前に登録したカードを除く）。",
+    reverse_cards: "逆向きのカード（意味 → 単語）も作る",
+    toast_card_design_applied: "Ankiに登録済みのカードにもデザインを反映しました。",
     allow_prerelease: "プレリリース版のアップデートも許可する",
     add_cf_btn: "追加",
     api_key_tip_android: "キーはこの端末のアプリ内に保存されます。",
@@ -322,7 +325,10 @@ const translations = {
     custom_fields_setting_desc: "The AI will extract these items",
     save_cf_btn: "Save Custom Fields",
     app_theme_label: "App Theme",
-    card_theme_label: "Card Theme CSS",
+    card_theme_label: "Card Design",
+    card_theme_hint: "Changes also apply to cards already in Anki, except those added with v1.2.0 or earlier.",
+    reverse_cards: "Also create a reverse card (meaning → word)",
+    toast_card_design_applied: "The design was applied to the cards in Anki, too.",
     allow_prerelease: "Allow prerelease updates",
     add_cf_btn: "Add",
     api_key_tip_android: "The key is stored inside the app on this device.",
@@ -449,21 +455,6 @@ const translations = {
 };
 
 // --- Hardcoded Anki Card Subtitles per Target Language ---
-const cardSubtitles = {
-  Japanese: { meaning: "意味", coreImage: "コアイメージ", etymology: "語源", example: "例文", inflectionTable: "活用・変化表" },
-  English: { meaning: "Meaning", coreImage: "Core Image", etymology: "Etymology", example: "Example", inflectionTable: "Inflection Table" },
-  German: { meaning: "Bedeutung", coreImage: "Kernbild", etymology: "Etymologie", example: "Beispiel", inflectionTable: "Deklination / Konjugation" },
-  French: { meaning: "Signification", coreImage: "Image centrale", etymology: "Étymologie", example: "Exemple", inflectionTable: "Conjugaison / Déclinaison" },
-  Spanish: { meaning: "Significado", coreImage: "Imagen central", etymology: "Etimología", example: "Ejemplo", inflectionTable: "Conjugación / Declinación" },
-  Italian: { meaning: "Significato", coreImage: "Immagine centrale", etymology: "Etimologia", example: "Esempio", inflectionTable: "Coniugazione / Declinazione" },
-  Chinese: { meaning: "含义", coreImage: "核心意象", etymology: "词源", example: "例句", inflectionTable: "词形变化" },
-  Korean: { meaning: "의미", coreImage: "핵심 이미지", etymology: "어원", example: "예문", inflectionTable: "활용표" },
-  Russian: { meaning: "Значение", coreImage: "Ключевой образ", etymology: "Этимология", example: "Пример", inflectionTable: "Склонение / Спряжение" },
-  Portuguese: { meaning: "Significado", coreImage: "Imagem central", etymology: "Etimologia", example: "Exemplo", inflectionTable: "Conjugação / Declinação" },
-  Dutch: { meaning: "Betekenis", coreImage: "Kernbeeld", etymology: "Etymologie", example: "Voorbeeld", inflectionTable: "Verbuiging / Vervoeging" },
-  Arabic: { meaning: "المعنى", coreImage: "الصورة الأساسية", etymology: "أصل الكلمة", example: "مثال", inflectionTable: "جدول التصريف" }
-};
-
 // Carry over settings saved by AnkiLLM (v1.0.2 and earlier used the "anki_llm_" prefix)
 // so users moving from AnkiLLM don't have to set everything up again.
 function migrateLegacyStorageKeys() {
@@ -509,6 +500,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Native platform detection
   const isAndroidApp = window.Capacitor && window.Capacitor.isNativePlatform();
 
+  const { escapeHtml } = SuguAnkiCard;
+
   // DOM Elements
   const appLangSelect = document.getElementById('app-lang-select');
   const ankiStatusBadge = document.getElementById('anki-status');
@@ -523,6 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const modelSelect = document.getElementById('model-select');
   const appThemeSelect = document.getElementById('app-theme-select');
   const cardThemeSelect = document.getElementById('card-theme-select');
+  const reverseCardsCb = document.getElementById('reverse-cards-cb');
   const allowPrereleaseCb = document.getElementById('allow-prerelease-cb');
   
   const vocabForm = document.getElementById('vocab-form');
@@ -623,7 +617,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   document.documentElement.setAttribute('data-theme', savedAppTheme);
 
-  // Must match the fallback in getCardCss() so the setting shows the theme actually used
   const savedCardTheme = localStorage.getItem('suguanki_card_theme') || 'modern-dark';
   if (cardThemeSelect && Array.from(cardThemeSelect.options).some(o => o.value === savedCardTheme)) {
     cardThemeSelect.value = savedCardTheme;
@@ -638,13 +631,20 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (cardThemeSelect) {
-    cardThemeSelect.addEventListener('change', () => {
+    cardThemeSelect.addEventListener('change', async () => {
       localStorage.setItem('suguanki_card_theme', cardThemeSelect.value);
+      localStorage.setItem('suguanki_card_theme_pending', '1');
       if (state.currentData) {
         updatePreview(state.currentData);
       }
+      if (await applyCardDesign()) showToast(t('toast_card_design_applied'), 'success');
     });
   }
+
+  reverseCardsCb.checked = localStorage.getItem('suguanki_reverse_cards') === 'true';
+  reverseCardsCb.addEventListener('change', () => {
+    localStorage.setItem('suguanki_reverse_cards', reverseCardsCb.checked);
+  });
 
   // Restore and handle prerelease toggle state
   if (allowPrereleaseCb) {
@@ -845,15 +845,23 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (action === 'addNote') {
           const result = await AnkiDroid.addNote({
             deckName: params.note.deckName,
+            noteType: params.note.modelName,
             fields: params.note.fields
           });
           return result;
         } else if (action === 'findNotes') {
           return (await AnkiDroid.findNotes({ query: params.query })).notes;
         } else if (action === 'modelNames') {
-          return ['SuguAnki', 'Basic', '基本'];
+          return (await AnkiDroid.getNoteTypes()).noteTypes;
         } else if (action === 'createModel') {
-          return true;
+          return await AnkiDroid.createNoteType({
+            name: params.modelName,
+            fields: params.inOrderFields,
+            css: params.css,
+            templates: params.cardTemplates
+          });
+        } else if (action === 'updateModelStyling') {
+          return await AnkiDroid.updateNoteTypeCss(params.model);
         }
         throw new Error(`Unsupported native action: ${action}`);
       } catch (error) {
@@ -887,12 +895,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // HTML of all fields of each note matching a search in Anki's browser syntax
+  // The fields ({ name: HTML }) of each note matching a search in Anki's browser syntax
   async function searchNotes(query) {
     const result = await callAnkiConnect('findNotes', { query });
     if (isAndroidApp || result.length === 0) return result;
     const notes = await callAnkiConnect('notesInfo', { notes: result });
-    return notes.map(note => Object.values(note.fields).map(field => field.value).join(''));
+    return notes.map(note => Object.fromEntries(Object.entries(note.fields).map(([name, { value }]) => [name, value])));
   }
 
   // Words that already have a card, as a Map (see registered.js), or null if Anki can't be
@@ -962,6 +970,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.decks = decks;
       updateAnkiStatusUI(true);
       populateDecks(state.decks);
+      applyCardDesign(); // if it was changed while Anki was closed
     } catch (error) {
       console.error('Status check failed:', error);
       state.ankiConnected = false;
@@ -1311,9 +1320,9 @@ document.addEventListener('DOMContentLoaded', () => {
         word, sourceLang, targetLang, customFieldsList: getCustomFieldsList(sourceLang)
       });
 
-      // Card labels stay in the language the card was generated for,
-      // even if the language selector is changed afterwards
-      parsedData.targetLang = targetLang;
+      // A card stays in the languages it was generated for, even if the language
+      // selectors are changed afterwards
+      Object.assign(parsedData, { sourceLang, targetLang });
       parsedData.allowDuplicate = !!registered; // already confirmed above
       state.currentData = parsedData;
       showToast(translations[state.appLang].toast_gen_complete, 'success');
@@ -1396,8 +1405,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Update visual card previews based on values
   function updatePreview(data) {
-    previewFrontWord.innerHTML = generateFrontHtml(data);
-    previewBackHtmlRender.innerHTML = generateBackHtml(data);
+    const { front, back } = SuguAnkiCard.preview(data, cardThemeSelect.value);
+    previewFrontWord.innerHTML = front;
+    previewBackHtmlRender.innerHTML = back;
   }
 
   // Watch Field Editor changes to dynamically update preview
@@ -1449,55 +1459,65 @@ document.addEventListener('DOMContentLoaded', () => {
     return /duplicate/i.test(error.message);
   }
 
+  // Creates the note type for a language if Anki doesn't have it yet, and returns its name
+  async function ensureNoteType(sourceLang) {
+    const modelName = SuguAnkiCard.noteTypeName(sourceLang);
+    if (!(await callAnkiConnect('modelNames')).includes(modelName)) {
+      await callAnkiConnect('createModel', {
+        modelName,
+        inOrderFields: SuguAnkiCard.FIELDS,
+        css: SuguAnkiCard.getCss(cardThemeSelect.value),
+        isCloze: false,
+        cardTemplates: SuguAnkiCard.TEMPLATES
+      });
+    }
+    return modelName;
+  }
+
+  // Brings the chosen design to all cards in Anki. Only done after the user changed it here:
+  // the note types may have been edited in Anki, or styled by another device.
+  // Resolves to true if there were cards to change.
+  let designUpdate = Promise.resolve();
+  function applyCardDesign() {
+    designUpdate = designUpdate.then(async () => {
+      if (!state.ankiConnected || !localStorage.getItem('suguanki_card_theme_pending')) return false;
+      try {
+        const css = SuguAnkiCard.getCss(cardThemeSelect.value);
+        const existing = await callAnkiConnect('modelNames');
+        const ours = Array.from(sourceLangSelect.options, option => SuguAnkiCard.noteTypeName(option.value))
+          .filter(name => existing.includes(name));
+        for (const name of ours) await callAnkiConnect('updateModelStyling', { model: { name, css } });
+        localStorage.removeItem('suguanki_card_theme_pending');
+        return ours.length > 0;
+      } catch (error) {
+        console.warn('Failed to update the card design, will retry with the next connection:', error);
+        return false;
+      }
+    });
+    return designUpdate;
+  }
+
   // Add one card to Anki and to the recent list.
   // Fails with a duplicate error if the card exists, unless data.allowDuplicate is set.
   async function registerCard(data, deckName) {
-    const { baseForm, meaning } = data;
-    const allowDuplicate = !!data.allowDuplicate;
-    if (isAndroidApp && !allowDuplicate) {
-      // AnkiDroid adds duplicates without an error, so apply the rule desktop Anki uses
-      const cards = (await findRegistered([baseForm]))?.get(baseForm) || [];
+    const { baseForm, meaning, sourceLang } = data;
+    if (!data.allowDuplicate) {
+      // Anki itself only compares the first field, so "der See" and "die See" would be the same
+      const cards = (await SuguAnkiRegistered.find(searchNotes, [baseForm], sourceLang)).get(baseForm) || [];
       if (cards.some(card => card.word === baseForm.trim() && card.article === (data.article || '').trim())) {
         throw new Error('duplicate');
       }
-    }
-    const fields = { Front: generateFrontHtml(data), Back: generateBackHtml(data) };
-    const modelName = 'SuguAnki Basic';
-
-    // On Android the native plugin picks the note type itself and only supports
-    // deckNames / createDeck / addNote, so the note type setup is desktop-only.
-    const models = isAndroidApp ? null : await callAnkiConnect('modelNames');
-    if (!isAndroidApp && (!models || !models.includes(modelName))) {
-      await callAnkiConnect('createModel', {
-        modelName,
-        inOrderFields: ["Front", "Back"],
-        css: ".card {\n font-family: arial;\n font-size: 20px;\n text-align: center;\n color: black;\n background-color: white;\n}\n",
-        isCloze: false,
-        cardTemplates: [
-          {
-            Name: "Card 1",
-            Front: "{{Front}}",
-            Back: "{{FrontSide}}\n<hr id=answer>\n{{Back}}"
-          }
-        ]
-      });
     }
 
     const res = await callAnkiConnect('addNote', {
       note: {
         deckName,
-        modelName,
-        fields,
-        options: {
-          allowDuplicate,
-        },
+        modelName: await ensureNoteType(sourceLang),
+        fields: SuguAnkiCard.toFields(data, { reverse: reverseCardsCb.checked }),
+        options: { allowDuplicate: true }, // checked above
         tags: ['SuguAnki']
       }
     });
-
-    if (res && res.result === null) {
-      throw new Error(res.error);
-    }
 
     saveToRecent(baseForm, meaning, deckName);
     return { cardGenerated: !(res && res.cardsGenerated === 0) };
@@ -1556,266 +1576,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // --- UI Helpers ---
-
-  // HTML escaping utility
-  function escapeHtml(str, replaceLineBreaks = false) {
-    if (!str) return '';
-    let escaped = str
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-    if (replaceLineBreaks) {
-      escaped = escaped.replace(/\n/g, "<br>");
-    }
-    return escaped;
-  }
-
-  // Get CSS for Anki Card based on theme
-  function getCardCss() {
-    const theme = localStorage.getItem('suguanki_card_theme') || 'modern-dark';
-    let bgCol, txtCol, borderCol, accent1, bgAcc1, accent2, bgAcc2, accent3, bgAcc3, accent4, bgAcc4, labelCol;
-
-    if (theme === 'modern-light') {
-      bgCol = '#ffffff'; txtCol = '#1e293b'; borderCol = '#e2e8f0'; labelCol = '#64748b';
-      accent1 = '#1e3a8a'; bgAcc1 = '#eff6ff'; // Blue
-      accent2 = '#9d174d'; bgAcc2 = '#fdf2f8'; // Pink
-      accent3 = '#065f46'; bgAcc3 = '#ecfdf5'; // Green
-      accent4 = '#7c3aed'; bgAcc4 = '#f5f3ff'; // Purple
-    } else if (theme === 'nord-dark') {
-      bgCol = '#3b4252'; txtCol = '#eceff4'; borderCol = '#4c566a'; labelCol = '#d8dee9';
-      accent1 = '#81a1c1'; bgAcc1 = 'rgba(129, 161, 193, 0.15)'; // Blue
-      accent2 = '#b48ead'; bgAcc2 = 'rgba(180, 142, 173, 0.15)'; // Purple/Pink
-      accent3 = '#a3be8c'; bgAcc3 = 'rgba(163, 190, 140, 0.15)'; // Green
-      accent4 = '#ebcb8b'; bgAcc4 = 'rgba(235, 203, 139, 0.15)'; // Yellow
-    } else if (theme === 'modern-dark') {
-      bgCol = '#1e1e2e'; txtCol = '#cdd6f4'; borderCol = '#313244'; labelCol = '#a6adc8';
-      accent1 = '#89b4fa'; bgAcc1 = 'rgba(137, 180, 250, 0.15)';
-      accent2 = '#f38ba8'; bgAcc2 = 'rgba(243, 139, 168, 0.15)';
-      accent3 = '#a6e3a1'; bgAcc3 = 'rgba(166, 227, 161, 0.15)';
-      accent4 = '#cba6f7'; bgAcc4 = 'rgba(203, 166, 247, 0.15)';
-    } else {
-      // default (Anki Classic Dark)
-      bgCol = '#3a3a3c'; txtCol = '#f5f5f5'; borderCol = '#4a4a4c'; labelCol = '#999999';
-      accent1 = '#59adeb'; bgAcc1 = 'transparent';
-      accent2 = '#e25d5d'; bgAcc2 = 'transparent';
-      accent3 = '#50b050'; bgAcc3 = 'transparent';
-      accent4 = '#e5b567'; bgAcc4 = 'transparent';
-    }
-
-    return `
-<style>
-  .anki-card-container, .anki-card-container *,
-  .anki-front-container, .anki-front-container * {
-    box-sizing: border-box;
-  }
-  .anki-front-container {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    text-align: center !important;
-    font-size: 2.2rem;
-    font-weight: 800;
-    max-width: 550px;
-    margin: 10px auto;
-    padding: 30px 20px;
-    background: ${bgCol};
-    color: ${txtCol};
-    border-radius: 12px;
-    border: 1px solid ${borderCol};
-  }
-  .anki-card-container {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    text-align: left !important;
-    max-width: 550px;
-    margin: 10px auto;
-    padding: 18px;
-    background: ${bgCol};
-    color: ${txtCol};
-    border-radius: 12px;
-    border: 1px solid ${borderCol};
-    font-size: 15px;
-  }
-  .anki-article {
-    font-size: 1.3rem;
-    font-weight: 600;
-    padding: 3px 10px;
-    border-radius: 6px;
-    vertical-align: middle;
-    display: inline-block;
-  }
-  .gender-masculine {
-    color: ${accent1};
-    background: ${bgAcc1};
-    border: 1px solid ${theme === 'default' ? 'transparent' : accent1};
-  }
-  .gender-feminine {
-    color: ${accent2};
-    background: ${bgAcc2};
-    border: 1px solid ${theme === 'default' ? 'transparent' : accent2};
-  }
-  .gender-neuter {
-    color: ${accent3};
-    background: ${bgAcc3};
-    border: 1px solid ${theme === 'default' ? 'transparent' : accent3};
-  }
-  .anki-word-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    font-size: 1.6rem;
-    font-weight: 800;
-    margin-top: 0;
-    margin-bottom: 12px;
-    color: ${accent1};
-    border-bottom: 2px solid ${theme === 'default' ? borderCol : bgAcc1};
-    padding-bottom: 6px;
-    text-align: left !important;
-  }
-  .anki-section {
-    margin-bottom: 12px;
-    text-align: left !important;
-  }
-  .anki-label {
-    font-size: 10px;
-    color: ${labelCol};
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    margin-bottom: 3px;
-    font-weight: 600;
-    text-align: left !important;
-  }
-  .anki-value {
-    line-height: 1.45;
-    text-align: left !important;
-  }
-  .anki-value.meaning {
-    font-weight: bold;
-    color: ${accent2};
-    font-size: 1.1rem;
-    text-align: left !important;
-  }
-  .anki-value.core-image {
-    color: ${accent4};
-    background: ${theme === 'default' ? 'transparent' : bgAcc4};
-    padding: ${theme === 'default' ? '0' : '8px 12px'};
-    border-radius: 6px;
-    border-left: 4px solid ${theme === 'default' ? 'transparent' : accent4};
-    text-align: left !important;
-  }
-  .anki-value.etymology {
-    color: ${accent1};
-    background: ${theme === 'default' ? 'transparent' : bgAcc1};
-    padding: ${theme === 'default' ? '0' : '8px 12px'};
-    border-radius: 6px;
-    border-left: 4px solid ${theme === 'default' ? 'transparent' : accent1};
-    text-align: left !important;
-  }
-  .anki-value.example-en {
-    font-style: italic;
-    color: ${accent3};
-    margin-bottom: 1px;
-    text-align: left !important;
-  }
-  .anki-value.example-ja {
-    font-size: 13px;
-    color: ${theme === 'default' ? '#aaaaaa' : txtCol};
-    text-align: left !important;
-  }
-  .anki-pos {
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: ${bgCol};
-    background: ${labelCol};
-    padding: 2px 8px;
-    border-radius: 4px;
-    vertical-align: middle;
-    margin-left: 8px;
-    display: inline-block;
-  }
-  .anki-pronunciation {
-    font-size: 1.1rem;
-    color: ${labelCol};
-    margin-left: 8px;
-    font-weight: normal;
-  }
-</style>
-`;
-  }
-
-  function getGenderClass(gender) {
-    return ['masculine', 'feminine', 'neuter'].includes(gender) ? `gender-${gender}` : '';
-  }
-
-  // Construct card Front HTML for Anki
-  function generateFrontHtml(data) {
-    const showArticle = data.article && data.article.trim() !== '';
-    const genderClass = getGenderClass(data.gender);
-    
-    return getCardCss() + `
-<div class="anki-front-container">
-  ${showArticle ? `<span class="anki-article ${genderClass}">${escapeHtml(data.article)}</span>` : ''}
-  <span class="anki-word-text">${escapeHtml(data.baseForm)}</span>
-</div>
-    `;
-  }
-
-  // Construct card Back HTML for Anki
-  function generateBackHtml(data) {
-    const showArticle = data.article && data.article.trim() !== '';
-    const showPos = data.partOfSpeech && data.partOfSpeech.trim() !== '';
-    const showPronunciation = data.pronunciation && data.pronunciation.trim() !== '';
-    const genderClass = getGenderClass(data.gender);
-    
-    const labels = cardSubtitles[data.targetLang] || cardSubtitles['English'];
-
-    let customFieldsHtml = '';
-    if (data.customFields && Array.isArray(data.customFields)) {
-      data.customFields.forEach(cf => {
-        if (cf.value && cf.value.trim() !== '') {
-          customFieldsHtml += `
-  <div class="anki-section">
-    <div class="anki-label">${escapeHtml(cf.fieldName)}</div>
-    <div class="anki-value">${escapeHtml(cf.value)}</div>
-  </div>`;
-        }
-      });
-    }
-
-    return getCardCss() + `
-<div class="anki-card-container">
-  <h2 class="anki-word-header">
-    ${showArticle ? `<span class="anki-article ${genderClass}">${escapeHtml(data.article)}</span>` : ''}
-    <span class="anki-word-text">${escapeHtml(data.baseForm)}</span>
-    ${showPronunciation ? `<span class="anki-pronunciation">/${escapeHtml(data.pronunciation)}/</span>` : ''}
-    ${showPos ? `<span class="anki-pos">${escapeHtml(data.partOfSpeech)}</span>` : ''}
-  </h2>
-  <div class="anki-section">
-    <div class="anki-label">${escapeHtml(labels.meaning)}</div>
-    <div class="anki-value meaning">${escapeHtml(data.meaning)}</div>
-  </div>
-  ${customFieldsHtml}
-  <div class="anki-section">
-    <div class="anki-label">${escapeHtml(labels.coreImage)}</div>
-    <div class="anki-value core-image">${escapeHtml(data.coreImage, true)}</div>
-  </div>
-  <div class="anki-section">
-    <div class="anki-label">${escapeHtml(labels.etymology)}</div>
-    <div class="anki-value etymology">${escapeHtml(data.etymology, true)}</div>
-  </div>
-  ${data.inflectionTable && data.inflectionTable.trim() !== '' ? `
-  <div class="anki-section">
-    <div class="anki-label">${escapeHtml(labels.inflectionTable)}</div>
-    <div class="anki-value inflection-table">${typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(data.inflectionTable) : data.inflectionTable}</div>
-  </div>` : ''}
-  <div class="anki-section">
-    <div class="anki-label">${escapeHtml(labels.example)}</div>
-    <div class="anki-value example-en">${escapeHtml(data.exampleSentence.original)}</div>
-    <div class="anki-value example-ja">${escapeHtml(data.exampleSentence.translation)}</div>
-  </div>
-</div>
-    `;
-  }
 
   // Status Badge UI updates
   function updateAnkiStatusUI(online, details = '') {
@@ -1983,7 +1743,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --- Android Auto Updater ---
-  const CURRENT_APP_VERSION = "v1.2.0"; // Update this when releasing a new version
+  const CURRENT_APP_VERSION = "v1.3.0"; // Update this when releasing a new version
   
   async function checkForAndroidUpdate() {
     if (!isAndroidApp) return;

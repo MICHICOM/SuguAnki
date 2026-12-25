@@ -525,7 +525,7 @@ window.SuguAnkiScan = (() => {
             item.status = 'new'; // stopped before it was sent
             return;
           }
-          item.data = { ...card, targetLang, allowDuplicate: !!item.inAnki };
+          item.data = { ...card, sourceLang, targetLang, allowDuplicate: !!item.inAnki };
           item.status = 'done';
           done++;
           failuresInARow = 0;

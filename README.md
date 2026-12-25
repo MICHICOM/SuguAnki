@@ -72,6 +72,13 @@ While connected to Anki, SuguAnki looks for cards it made earlier before asking 
 - **Typing a word:** you are asked whether to create another card.
 - **Scanning a page:** those words are labeled **In Anki** and deselected. Select them again if you still want a new card.
 
+### 🃏 Cards in Anki
+Each word is a note with separate fields for the word, meaning, example, and so on. SuguAnki creates one note type per language (e.g. *SuguAnki English*), so you can search, edit, and style the cards in Anki as usual.
+- **Change the design later:** choose a **Card Design** in the settings. It also applies to the cards you added before.
+- **Reverse cards:** turn on **Also create a reverse card (meaning → word)** in the settings. For a word you already added, enter anything in its *Reverse* field in Anki.
+
+*Cards added with v1.2.0 or earlier keep their old format and design. You can go on studying them as before.*
+
 ---
 
 ### 🛠️ Development (Running from Source)
@@ -148,6 +155,13 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 Ankiに接続していれば、AIを使う前に、SuguAnkiで作ったカードが既にあるかを調べます。同じ単語に利用枠を使わずに済みます。
 - **単語を入力したとき:** もう一度カードを作るかどうかを確認します。
 - **ページをスキャンしたとき:** 登録済みの単語に「**Ankiにあり**」と表示し、選択から外します。作り直したい場合は、選び直してください。
+
+### 🃏 Ankiのカード
+単語・意味・例文などを、Ankiの別々の欄（フィールド）に保存します。言語ごとにノートタイプ（例: `SuguAnki English`）を作るので、Ankiでの検索・編集・デザイン変更も普段どおりにできます。
+- **あとからデザインを変える:** 設定の「**カードのデザイン**」を変えると、登録済みのカードにも反映されます。
+- **逆向きのカード:** 設定の「**逆向きのカード（意味 → 単語）も作る**」をオンにします。登録済みの単語は、Ankiで `Reverse` の欄に何か文字を入れると、逆向きのカードができます。
+
+*v1.2.0以前に登録したカードは、以前の形式とデザインのまま残ります。これまでどおり学習できます。*
 
 ---
 
