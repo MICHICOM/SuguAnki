@@ -253,6 +253,10 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
               <span id="scan-pick-label" data-i18n="scan_btn">ページをスキャン</span>
             </button>
+            <button type="button" id="scan-text-btn" class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect><line x1="8" y1="12" x2="16" y2="12"></line><line x1="8" y1="16" x2="13" y2="16"></line></svg>
+              <span data-i18n="scan_text_btn">文章を貼り付け</span>
+            </button>
             <!-- With "capture", Android opens the camera instead of the file picker -->
             <input type="file" id="scan-camera-input" accept="image/*" capture="environment" hidden>
             <input type="file" id="scan-file-input" accept="image/*" multiple hidden>
@@ -265,14 +269,14 @@
               <option value="text" data-i18n="scan_kind_text">文章</option>
             </select>
           </label>
-          <p class="input-tip" id="scan-tip" data-i18n="scan_tip">単語帳や文章の写真から単語を読み取ります。画像の貼り付けやドラッグもできます（画像はGemini APIに送信されます）。</p>
+          <p class="input-tip" id="scan-tip" data-i18n="scan_tip">単語帳や文章の写真、貼り付けた文章から単語を読み取ります。画像の貼り付けやドラッグもできます（画像と文章はGemini APIに送信されます）。</p>
         </div>
       </section>
 
-      <!-- Right Column: Words read from scanned pages (hidden while empty) -->
+      <!-- Right Column: Words read from scanned pages and pasted text (hidden while empty) -->
       <section id="scan-panel" class="panel scan-panel hide">
         <div class="scan-header">
-          <h3 data-i18n="scan_title">スキャンした単語</h3>
+          <h3 data-i18n="scan_title">読み取った単語</h3>
           <button type="button" id="scan-clear-btn" class="scan-link-btn" data-i18n="scan_clear">リストを消す</button>
         </div>
         <div id="scan-progress" class="scan-progress hide" role="status">
@@ -300,7 +304,7 @@
           <label id="scan-sort" class="scan-option">
             <span data-i18n="scan_sort">並べ替え</span>
             <select id="scan-sort-select">
-              <option value="page" data-i18n="scan_sort_page">ページ順</option>
+              <option value="page" data-i18n="scan_sort_page">出てきた順</option>
               <option value="hard" data-i18n="scan_sort_hard">難しい順</option>
               <option value="easy" data-i18n="scan_sort_easy">やさしい順</option>
               <option value="word" data-i18n="scan_sort_word">ABC順</option>
@@ -334,6 +338,19 @@
       <div class="modal-buttons">
         <button id="modal-cancel-btn" class="btn btn-secondary" data-i18n="cancel">キャンセル</button>
         <button id="modal-create-btn" class="btn btn-primary" data-i18n="create">作成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialog to paste a text and read its words (scan.js) -->
+  <div id="scan-text-modal" class="modal-overlay hide">
+    <div class="modal-content scan-text-content">
+      <h3 id="scan-text-title" data-i18n="scan_text_title">文章から単語を読み取る</h3>
+      <p data-i18n="scan_text_desc">記事や小説などの文章、または単語リストを貼り付けてください。長い文章は、約3000文字ずつに分けて読み取ります。</p>
+      <textarea id="scan-text-input" rows="10" aria-labelledby="scan-text-title"></textarea>
+      <div class="modal-buttons">
+        <button type="button" id="scan-text-cancel-btn" class="btn btn-secondary" data-i18n="cancel">キャンセル</button>
+        <button type="button" id="scan-text-start-btn" class="btn btn-primary" data-i18n="scan_text_start">単語を読み取る</button>
       </div>
     </div>
   </div>
