@@ -1,5 +1,5 @@
-// Page scan: read the words on photos of pages, find their dictionary forms and rate
-// their difficulty. Then create cards for the words the user selects, one by one, and
+// Page scan: read the words on photos of pages or in pasted text, find their dictionary
+// forms and rate their difficulty. Then create cards for the words the user selects, one by one, and
 // review and register them. Used by app.js.
 window.SuguAnkiScan = (() => {
   const STORAGE_KEY = 'suguanki_scan_items';
@@ -7,6 +7,7 @@ window.SuguAnkiScan = (() => {
   const LEVEL_KEY = 'suguanki_scan_level';
   const SORT_KEY = 'suguanki_scan_sort';
   const MAX_IMAGE_SIZE = 1600; // long side of each image sent, in pixels
+  const MAX_TEXT_LENGTH = 3000; // characters per request, about as much as a page
   const PARALLEL_REQUESTS = 3;
   const NORMALIZE_BATCH = 80; // words per request
   const LABEL_BATCH = 200;
@@ -42,6 +43,30 @@ window.SuguAnkiScan = (() => {
     return images;
   }
 
+  // Where a long text may be divided, best first: paragraph, sentence at the end of a line,
+  // sentence, line (word lists), word
+  const TEXT_BREAKS = [/\n\s*\n/g, /[.!?…。！？]["'”’»)」』]*[^\S\n]*\n/g, /[.!?…]["'”’»)]*\s+|[。！？][」』]*/g, /\n/g, /\s+/g];
+
+  // Divides a text into parts of up to MAX_TEXT_LENGTH that are sent like pages.
+  // Joined together, they are the text again.
+  function splitText(text) {
+    const parts = [];
+    let rest = text;
+    while (rest.length > MAX_TEXT_LENGTH) {
+      const head = rest.slice(0, MAX_TEXT_LENGTH);
+      let end = MAX_TEXT_LENGTH;
+      for (const pattern of TEXT_BREAKS) {
+        const last = [...head.matchAll(pattern)].pop();
+        if (!last || last.index < MAX_TEXT_LENGTH / 2) continue; // no tiny parts
+        end = last.index + last[0].length;
+        break;
+      }
+      parts.push(rest.slice(0, end));
+      rest = rest.slice(end);
+    }
+    return [...parts, rest].filter(part => part.trim());
+  }
+
   function init(app) {
     const { state, t } = app;
     const $ = id => document.getElementById(id);
@@ -57,6 +82,8 @@ window.SuguAnkiScan = (() => {
     const registerBtn = $('scan-register-btn');
     const cameraInput = $('scan-camera-input');
     const fileInput = $('scan-file-input');
+    const textModal = $('scan-text-modal');
+    const textInput = $('scan-text-input');
 
     // Item: { word, meaning, example, marked, source, pending, level, sourceLang, checked, status, data, lookedUp, inAnki }
     // source: see scan() in gemini.js
@@ -155,7 +182,7 @@ window.SuguAnkiScan = (() => {
       $('scan-stop-btn').classList.toggle('hide', !progress || !progress.canStop || stopRequested);
 
       const busy = !!progress;
-      [cameraInput, fileInput, kindSelect, $('scan-camera-btn'), $('scan-pick-btn'), $('scan-clear-btn')].forEach(el => { el.disabled = busy; });
+      [cameraInput, fileInput, kindSelect, $('scan-camera-btn'), $('scan-pick-btn'), $('scan-text-btn'), $('scan-clear-btn')].forEach(el => { el.disabled = busy; });
 
       const selectable = items.filter(item => !isFinished(item) && !item.pending);
       const inBulk = selectable.filter(item => isVisible(item) && !isSkipped(item));
@@ -325,8 +352,22 @@ window.SuguAnkiScan = (() => {
       if (progress) renderControls();
     }
 
-    async function scanFiles(files) {
-      if (files.length === 0 || progress) return;
+    function scanFiles(files) {
+      return scanPages(files, 'scan_reading', async file => ({ images: await prepareImages(file) }));
+    }
+
+    async function scanText() {
+      const parts = splitText(textInput.value.trim());
+      textModal.classList.add('hide');
+      await scanPages(parts, 'scan_reading_text', text => ({ text }), read => {
+        textInput.value = parts.slice(read).join(''); // what is left can be sent again
+      });
+    }
+
+    // toPage(source) returns what scan() in gemini.js reads: images or text.
+    // onRead(n) is called when the first n sources have been read.
+    async function scanPages(sources, key, toPage, onRead = () => {}) {
+      if (sources.length === 0 || progress) return;
       if (!state.geminiConfigured) {
         app.showToast(t('toast_gemini_key_required'), 'warning');
         return;
@@ -339,12 +380,12 @@ window.SuguAnkiScan = (() => {
       let error = null;
 
       // Step 1: all words, page by page
-      const finished = await run('scan_reading', files.length, files.length > 1, async setProgress => {
-        for (let i = 0; i < files.length && !stopRequested; i++) {
+      const finished = await run(key, sources.length, sources.length > 1, async setProgress => {
+        for (let i = 0; i < sources.length && !stopRequested; i++) {
           setProgress(i + 1);
-          let images;
+          let page;
           try {
-            images = await prepareImages(files[i]);
+            page = await toPage(sources[i]);
           } catch (e) {
             console.error('Failed to read image:', e);
             app.showToast(t('toast_scan_unreadable'), 'error');
@@ -352,7 +393,7 @@ window.SuguAnkiScan = (() => {
             continue;
           }
           try {
-            const entries = await callGemini('scan', { images, sourceLang, kind: kindSelect.value });
+            const entries = await callGemini('scan', { ...page, sourceLang, kind: kindSelect.value });
             if (!entries) break;
             entries.forEach(entry => {
               if (known.get(entry.word)) return;
@@ -360,6 +401,7 @@ window.SuguAnkiScan = (() => {
               known.add(entry.word, item);
               items.push(item);
             });
+            onRead(i + 1);
             update();
           } catch (e) {
             error = e;
@@ -650,9 +692,20 @@ window.SuguAnkiScan = (() => {
       });
     });
 
+    const updateTextStart = () => { $('scan-text-start-btn').disabled = !textInput.value.trim(); };
+    $('scan-text-btn').addEventListener('click', () => {
+      textModal.classList.remove('hide');
+      updateTextStart();
+      textInput.focus();
+    });
+    textInput.addEventListener('input', updateTextStart);
+    $('scan-text-cancel-btn').addEventListener('click', () => textModal.classList.add('hide'));
+    $('scan-text-start-btn').addEventListener('click', scanText);
+
     document.addEventListener('paste', e => {
       const files = Array.from(e.clipboardData ? e.clipboardData.files : []).filter(file => file.type.startsWith('image/'));
-      if (files.length === 0) return;
+      // Apps like Word add a picture of copied text: in the text dialog, the text is wanted
+      if (files.length === 0 || !textModal.classList.contains('hide')) return;
       e.preventDefault();
       scanFiles(files);
     });
