@@ -180,6 +180,7 @@ window.SuguAnkiScan = (() => {
       $('scan-stop-btn').classList.toggle('hide', !progress || !progress.canStop || stopRequested);
 
       const busy = !!progress;
+      app.renderDestination();
       [cameraInput, fileInput, kindSelect, $('scan-camera-btn'), $('scan-pick-btn'), $('scan-text-btn'), $('scan-clear-btn')].forEach(el => { el.disabled = busy; });
 
       const selectable = items.filter(item => !isFinished(item) && !item.pending);
@@ -661,6 +662,17 @@ window.SuguAnkiScan = (() => {
       return true;
     }
 
+    // Called when cards are saved elsewhere from now on (Anki or the wordbook):
+    // the words have to be looked up there again
+    function forgetRegistered() {
+      items.forEach(item => {
+        item.lookedUp = item.inAnki = false;
+        if (item.data) item.data.allowDuplicate = false;
+        if (item.status === 'duplicate') item.status = 'done';
+      });
+      update();
+    }
+
     // --- Events ---
     kindSelect.value = localStorage.getItem(KIND_KEY) || 'auto';
     kindSelect.addEventListener('change', () => localStorage.setItem(KIND_KEY, kindSelect.value));
@@ -752,7 +764,7 @@ window.SuguAnkiScan = (() => {
     });
 
     render();
-    return { render, markAdded };
+    return { render, markAdded, forgetRegistered, isBusy: () => !!progress };
   }
 
   return { init };

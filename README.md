@@ -74,7 +74,7 @@ If a page isn't read the way you want, set **What to read** to **Word list** or 
 *HEIC photos can't be opened on Windows; use JPEG, PNG or WebP.*
 
 ### 📖 Studying in SuguAnki (without Anki)
-SuguAnki has its own wordbook, so you can do everything from creating cards to reviewing them without Anki. On Windows and Android, choose it with **Settings → Save cards to**. On iPhone and iPad, it is always used.
+SuguAnki has its own wordbook, so you can do everything from creating cards to reviewing them without Anki. On Windows and Android, switch between **Anki** and **Wordbook** with the toggle next to the deck. On iPhone and iPad, it is always used.
 - **Study:** choose a deck under **Study Today**. The numbers are new cards, cards you are learning, and reviews. After seeing the answer, press **Again** if you forgot the word, or **Good** if you knew it. For finer ratings, choose three buttons (with **Easy**) or four (with **Hard** and **Easy**) in the settings. Keys: `Space` to show the answer, then `Space` for **Good** or a number for the button in that position, `Ctrl+Z` to undo.
 - **Scheduling:** [FSRS](https://github.com/open-spaced-repetition/ts-fsrs), the algorithm Anki uses, decides when a card comes up again. You can change the desired retention and the number of new cards per day in the settings.
 - **Word List:** search, edit, and delete words.
@@ -173,7 +173,7 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 *Windows版ではHEIC形式の写真を開けないため、JPEG・PNG・WebPを使ってください。*
 
 ### 📖 SuguAnkiだけで学習する（Anki不要）
-SuguAnkiには単語帳があり、Ankiがなくても、カードの作成から復習までできます。Windows版とAndroid版では「**設定 → カードの保存先**」で選びます。iPhone・iPadでは、いつもこの単語帳を使います。
+SuguAnkiには単語帳があり、Ankiがなくても、カードの作成から復習までできます。Windows版とAndroid版では、デッキ選択の隣にあるボタンで「**Anki**」と「**単語帳**」を切り替えます。iPhone・iPadでは、いつもこの単語帳を使います。
 - **学習:** 「**今日の学習**」からデッキを選びます。数字は、新しいカード・学習中のカード・復習の枚数です。答えを見たら、忘れていれば「**もう一度**」、わかっていれば「**正解**」を押します。もっと細かく分けたいときは、設定で3段階（「**簡単**」を追加）か4段階（「**難しい**」「**簡単**」を追加）にできます。キーボードでは、`Space`で答えを表示、もう一度`Space`で「正解」、数字で左から何番目かのボタン、`Ctrl+Z`で取り消しです。
 - **復習の時期:** Ankiと同じ[FSRS](https://github.com/open-spaced-repetition/ts-fsrs)で決めます。目標の記憶率と、1日に始める新しいカードの枚数は、設定で変えられます。
 - **単語一覧:** 単語の検索・編集・削除ができます。

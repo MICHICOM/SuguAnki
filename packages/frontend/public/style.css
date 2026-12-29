@@ -170,6 +170,40 @@ html, body {
   gap: 1rem;
 }
 
+.destination-toggle {
+  display: flex;
+  flex-shrink: 0;
+  padding: 3px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.destination-toggle button {
+  min-height: 30px;
+  padding: 0 0.7rem;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.destination-toggle button[aria-pressed="true"] {
+  background: var(--accent-primary);
+  color: var(--btn-text-color);
+}
+
+.destination-toggle button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .lang-selectors-column {
   display: flex;
   flex-direction: column;
@@ -1706,7 +1740,7 @@ body.drop-target {
 }
 
 /* The header controls don't fit next to the logo (includes the default desktop window) */
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .app-header {
     flex-direction: column;
     align-items: flex-start;

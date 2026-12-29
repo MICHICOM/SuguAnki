@@ -703,6 +703,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const cardThemeSelect = document.getElementById('card-theme-select');
   const reverseCardsCb = document.getElementById('reverse-cards-cb');
   const destinationSelect = document.getElementById('destination-select');
+  const destinationButtons = document.querySelectorAll('#destination-toggle button');
   const allowPrereleaseCb = document.getElementById('allow-prerelease-cb');
   
   const vocabForm = document.getElementById('vocab-form');
@@ -1188,17 +1189,33 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Destination of new cards ---
   function renderDestination() {
     destinationSelect.value = usesWordbook() ? 'wordbook' : 'anki';
+    // Cards that are being created or registered belong to the current destination
+    destinationSelect.disabled = !!(state.generating || state.registering || (state.scanUi && state.scanUi.isBusy()));
+    destinationButtons.forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.destination === destinationSelect.value));
+      button.disabled = destinationSelect.disabled;
+    });
     document.getElementById('wordbook-settings-tab-btn').classList.toggle('hide', !usesWordbook());
   }
+
+  destinationButtons.forEach(button => button.addEventListener('click', () => {
+    if (button.dataset.destination === destinationSelect.value) return;
+    destinationSelect.value = button.dataset.destination;
+    destinationSelect.dispatchEvent(new Event('change'));
+  }));
 
   destinationSelect.addEventListener('change', async () => {
     localStorage.setItem(DESTINATION_KEY, destinationSelect.value);
     state.ankiConnected = false;
     if (state.editing) clearCard(); // can't be saved to Anki
+    // Whether a word is registered was only checked for the previous destination
+    if (state.currentData) state.currentData.allowDuplicate = false;
+    state.scanUi.forgetRegistered();
     renderDestination();
+    disableAnkiControls(translations[state.appLang].loading);
     applyLanguage(state.appLang);
     await statusCheckPromise; // was about the previous destination
-    await checkSystemStatus({ silent: true });
+    await checkSystemStatus({ silent: state.setupUi.isOpen() }); // the guide shows errors itself
     state.setupUi.render();
   });
 
@@ -1256,6 +1273,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // The selected deck is remembered for Anki and the wordbook separately
+  const getDeckKey = () => (usesWordbook() ? 'suguanki_selected_wordbook_deck' : 'suguanki_selected_deck');
+
   // Populate Deck dropdown
   function populateDecks(decks) {
     decks = (decks || []).filter(d => d); // Filter out null/empty strings
@@ -1281,7 +1301,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Restore selected deck from localStorage
-    const savedDeck = localStorage.getItem('suguanki_selected_deck');
+    const savedDeck = localStorage.getItem(getDeckKey());
     if (savedDeck && decks.includes(savedDeck)) {
       deckSelect.value = savedDeck;
     } else {
@@ -1292,7 +1312,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   deckSelect.addEventListener('change', () => {
-    localStorage.setItem('suguanki_selected_deck', deckSelect.value);
+    localStorage.setItem(getDeckKey(), deckSelect.value);
   });
 
   // Create New Deck Modal events
@@ -1329,7 +1349,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       populateDecks(state.decks);
       deckSelect.value = deckName;
-      localStorage.setItem('suguanki_selected_deck', deckName);
+      localStorage.setItem(getDeckKey(), deckName);
       state.setupUi.render();
 
       deckModal.classList.add('hide');
@@ -1524,6 +1544,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Toggle loading UI
     state.generating = true;
+    renderDestination();
     generateBtn.disabled = true;
     generateBtnText.textContent = translations[state.appLang].generating;
     generateSpinner.classList.remove('hide');
@@ -1550,6 +1571,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showGeminiError(error);
     } finally {
       state.generating = false;
+      renderDestination();
       // Show the new card, or bring back the previous one if generation failed
       if (state.currentData) showCard(state.currentData);
       generateBtn.disabled = false;
@@ -1693,6 +1715,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.registering = registering;
     addToAnkiBtn.disabled = registering;
     generateBtn.disabled = registering || state.generating;
+    renderDestination();
   }
 
   function isDuplicateError(error) {
@@ -1873,8 +1896,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function disableAnkiControls() {
-    deckSelect.innerHTML = `<option value="" disabled>${translations[state.appLang].status_disconnected}</option>`;
+  function disableAnkiControls(text = translations[state.appLang].status_disconnected) {
+    deckSelect.innerHTML = `<option value="" disabled selected>${text}</option>`;
     deckSelect.disabled = true;
     newDeckBtn.disabled = true;
   }
@@ -2104,7 +2127,8 @@ document.addEventListener('DOMContentLoaded', () => {
     clearCard,
     getTargetDeck,
     registerCard,
-    setRegistering
+    setRegistering,
+    renderDestination
   });
 
   // Screens of SuguAnki's own wordbook
@@ -2141,6 +2165,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderDestination();
   if (isWebApp) {
     document.getElementById('destination-setting').classList.add('hide');
+    document.getElementById('destination-toggle').classList.add('hide');
     document.getElementById('prerelease-setting').classList.add('hide'); // always the released version
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(error => console.warn('Offline use is not available:', error));
