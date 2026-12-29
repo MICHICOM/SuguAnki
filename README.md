@@ -3,6 +3,7 @@
 
 # [Download the latest version from here](https://github.com/MICHICOM/SuguAnki/releases/)
 # [インストールはこちらから](https://github.com/MICHICOM/SuguAnki/releases/)
+# [iPhone・iPad / Introduction](https://michicom.github.io/SuguAnki/)
 
 ---
 

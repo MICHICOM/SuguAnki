@@ -112,6 +112,36 @@ const translations = {
     setup_install_2: "「ホーム画面に追加」を選び、「追加」を押します。",
     setup_install_3: "ホーム画面にできたSuguAnkiのアイコンから開きます。続きはそちらで設定してください。ここで設定した内容は引き継がれません。",
     setup_install_skip: "追加せずに使う",
+    landing_other_lang: "English",
+    landing_title: "単語を入れるだけで、覚えやすいカードに。",
+    landing_lead: "調べた単語を入れると、AIが意味・コアイメージ・語源・例文の入ったカードを作ります。できたカードは、忘れかけたころに出題されます。",
+    landing_start: "ブラウザで使う",
+    landing_start_ios: "ホーム画面に追加して始める",
+    landing_download_android: "Android版をダウンロード",
+    landing_download_windows: "Windows版をダウンロード",
+    landing_card_alt: "単語カードの画面。ephemeralの意味、コアイメージ、語源、例文が並び、下に「もう一度」と「正解」のボタンがある",
+    landing_scan_alt: "文章から読み取った単語の一覧。意味と難しさを見て、カードにする単語を選べる",
+    landing_features_title: "できること",
+    landing_create_title: "1語からカードを作る",
+    landing_create_desc: "英語のほか、ドイツ語、フランス語、中国語などの単語にも使えます。できた内容は、登録する前に直せます。",
+    landing_scan_title: "写真や文章からまとめて作る",
+    landing_scan_desc: "教科書の写真や記事の文章から単語を読み取ります。難しさを見ながら、覚えたい単語だけを選べます。",
+    landing_study_title: "そのまま復習する",
+    landing_study_desc: "次にいつ出題するかは、Ankiでも使われているFSRSが単語ごとに決めます。カードの学習はオフラインでもできます。",
+    landing_devices_title: "入れ方",
+    landing_ios: "iPhone・iPad",
+    landing_ios_1: "このページをSafariで開きます。",
+    landing_ios_4: "ホーム画面にできたSuguAnkiのアイコンから開きます。",
+    landing_ios_note: "LINEなどのアプリの中でこのページを見ているときは、Safariで開き直してください。",
+    landing_android_desc: "APKファイルをダウンロードして開きます。カードはAnkiDroidにも登録できます。",
+    landing_windows_desc: "Setupと付いた.exeファイルをダウンロードして開きます。カードはAnkiにも登録できます。",
+    landing_download_page: "ダウンロードのページを開く",
+    landing_before_title: "使う前に知ってほしいこと",
+    landing_before_key: "カードを作るには、GoogleのGemini APIキーが必要です。無料枠があり、取り方は最初の設定ガイドで案内します。Gemini APIの利用規約では、利用できるのは18歳以上とされています。",
+    landing_before_send: "入力した単語や、読み取る写真と文章は、カードを作るためにGoogleに送られます。",
+    landing_before_data: "単語帳は、使っている端末の中だけに保存されます。アプリやブラウザのデータを消すとなくなるので、ときどきバックアップを保存してください。",
+    landing_before_risk: "カードの内容はAIが作るため、間違っていることがあります。このアプリ自体もLLMを使って作成しています。ご利用は自己責任でお願いします。",
+    landing_github: "GitHubでソースコードを見る",
     app_lang_label: "システム言語",
     model_label: "AIモデル",
     get_api_key: "APIキーの取得はこちらから (Get API Key)",
@@ -408,6 +438,36 @@ const translations = {
     setup_install_2: "Choose \"Add to Home Screen\", then tap \"Add\".",
     setup_install_3: "Open SuguAnki from its new icon and continue the setup there. Settings you make here are not carried over.",
     setup_install_skip: "Use without adding",
+    landing_other_lang: "日本語",
+    landing_title: "Type a word, get a card you'll remember.",
+    landing_lead: "Enter a word you looked up, and AI creates a card with its meaning, core image, etymology, and an example. SuguAnki then shows it again just before you'd forget it.",
+    landing_start: "Use in the browser",
+    landing_start_ios: "Add to Home Screen and start",
+    landing_download_android: "Download for Android",
+    landing_download_windows: "Download for Windows",
+    landing_card_alt: "A card for the Spanish word madrugada with its meaning, core image, etymology and example, and the buttons Again and Good below",
+    landing_scan_alt: "A list of words read from a text, with meanings and difficulty, to select the words to create cards for",
+    landing_features_title: "What it does",
+    landing_create_title: "Create a card from one word",
+    landing_create_desc: "Works with English, Spanish, German, French, Chinese, and more. You can correct a card before you save it.",
+    landing_scan_title: "Create many from a photo or text",
+    landing_scan_desc: "SuguAnki reads the words in a photo of a textbook or the text of an article. Check their difficulty and pick the ones you want to learn.",
+    landing_study_title: "Review right away",
+    landing_study_desc: "FSRS, the algorithm also used by Anki, decides for each word when you'll see it again. Studying works offline too.",
+    landing_devices_title: "How to get it",
+    landing_ios: "iPhone and iPad",
+    landing_ios_1: "Open this page in Safari.",
+    landing_ios_4: "Open SuguAnki from its new icon on the Home Screen.",
+    landing_ios_note: "If you are viewing this page inside another app, such as a messenger, open it in Safari first.",
+    landing_android_desc: "Download the APK file and open it. Cards can also be saved to AnkiDroid.",
+    landing_windows_desc: "Download the .exe file with \"Setup\" in its name and open it. Cards can also be saved to Anki.",
+    landing_download_page: "Open the download page",
+    landing_before_title: "Before you start",
+    landing_before_key: "Creating cards requires a Gemini API key from Google. There is a free tier, and the setup guide shows you how to get a key. The Gemini API terms require users to be 18 or older.",
+    landing_before_send: "The words you enter, and the photos and texts you have read, are sent to Google to create the cards.",
+    landing_before_data: "Your wordbook is stored only on the device you use. It is lost if you delete the app or the browser's data, so save a backup from time to time.",
+    landing_before_risk: "The cards are written by AI and can contain mistakes. The app itself was also made with LLMs. Use it at your own risk.",
+    landing_github: "View the source code on GitHub",
     app_lang_label: "System Language",
     model_label: "AI Model",
     get_api_key: "Get API Key Here",
@@ -660,6 +720,7 @@ document.addEventListener('DOMContentLoaded', () => {
     registering: false,
     scanUi: null, // Page scan panel (scan.js)
     setupUi: null, // Setup guide (setup.js)
+    landing: null, // Introduction of the web version (landing.js)
     ankiError: null, // Why Anki is not connected
     ankiInstalled: undefined, // Android: whether AnkiDroid is installed
     ankiPermission: false, // Android: whether access to AnkiDroid is allowed
@@ -674,6 +735,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // The desktop app has a local backend. Without one, this is the web version (iPhone, iPad).
   const isWebApp = !isAndroidApp && !['localhost', '127.0.0.1'].includes(window.location.hostname);
   const hasBackend = !isAndroidApp && !isWebApp;
+  if (isWebApp && !localStorage.getItem('suguanki_app_lang') && !/^ja\b/i.test(navigator.language)) state.appLang = 'en';
 
   // Where cards are saved: in Anki or in SuguAnki's own wordbook (wordbook.js).
   // A website can't reach Anki.
@@ -1008,6 +1070,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderRegisterButton();
     if (state.scanUi) state.scanUi.render();
     if (state.setupUi) state.setupUi.render();
+    if (state.landing) state.landing.render();
     if (state.studyUi) state.studyUi.render();
   }
 
@@ -2165,6 +2228,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Introduction of the web version
+  state.landing = SuguAnkiLanding.init({
+    state,
+    t,
+    setAppLang(lang) {
+      appLangSelect.value = lang;
+      appLangSelect.dispatchEvent(new Event('change'));
+    },
+    onStart: step => state.setupUi.open(step)
+  });
+
   renderDestination();
   if (isWebApp) {
     document.getElementById('destination-setting').classList.add('hide');
@@ -2179,6 +2253,11 @@ document.addEventListener('DOMContentLoaded', () => {
   async function checkStatusOnStart() {
     if (!state.setupUi.isFirstRun()) {
       checkSystemStatus();
+      return;
+    }
+    if (isWebApp && state.landing.shouldOpen()) {
+      state.landing.open(); // leads to the setup guide
+      checkSystemStatus({ silent: true });
       return;
     }
     await checkSystemStatus({ silent: true, askPermission: false });
