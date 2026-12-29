@@ -9,7 +9,7 @@
 # 🇺🇸 English
 
 ##  SuguAnki
-A tool that automatically generates English or multilingual vocabulary card information using the Gemini API and registers it directly to Anki.
+A tool that automatically generates English or multilingual vocabulary card information using the Gemini API. Register the cards directly to Anki, or study them in SuguAnki itself.
 
 ### 🚀 Installation
 You can download the latest version for your platform from the **Releases** page:
@@ -21,10 +21,13 @@ You can download the latest version for your platform from the **Releases** page
 **For Android:**
 - `SuguAnki-X.X.X.apk` : Install directly on your Android device
 
+**For iPhone and iPad:**
+- Open **https://michicom.github.io/SuguAnki/** in Safari, tap the **Share** button, and choose **Add to Home Screen**. Then open SuguAnki from its icon. Updates are installed automatically.
+
 ---
 
 ### ⚙️ Quick Start
-On first start, SuguAnki opens a **Setup Guide** that takes you through connecting Anki and getting a Gemini API key, checking each step for you.
+On first start, SuguAnki opens a **Setup Guide** that takes you through choosing where to save cards (Anki or SuguAnki's own wordbook) and getting a Gemini API key, checking each step for you.
 
 ![The setup guide: connecting Anki, adding a Gemini API key, choosing languages and a deck](docs/setup-guide-en.png)
 
@@ -32,7 +35,7 @@ You can open it again with **Settings (⚙️) → Open the Setup Guide**, or by
 1. Select your languages, type a word, and click **Generate**.
 2. Check the card, then click **Add to Deck** to save it to your deck.
 
-*On Windows, keep Anki running while you use SuguAnki.*
+*On Windows, keep Anki running while you use SuguAnki, unless you use the wordbook.*
 
 <details>
 <summary>Setting up without the guide</summary>
@@ -70,6 +73,15 @@ If a page isn't read the way you want, set **What to read** to **Word list** or 
 
 *HEIC photos can't be opened on Windows; use JPEG, PNG or WebP.*
 
+### 📖 Studying in SuguAnki (without Anki)
+SuguAnki has its own wordbook, so you can do everything from creating cards to reviewing them without Anki. On Windows and Android, choose it with **Settings → Save cards to**. On iPhone and iPad, it is always used.
+- **Study:** choose a deck under **Study Today**. The numbers are new cards, cards you are learning, and reviews. After seeing the answer, press **Again** if you forgot the word, or **Good** if you knew it. For finer ratings, choose three buttons (with **Easy**) or four (with **Hard** and **Easy**) in the settings. Keys: `Space` to show the answer, then `Space` for **Good** or a number for the button in that position, `Ctrl+Z` to undo.
+- **Scheduling:** [FSRS](https://github.com/open-spaced-repetition/ts-fsrs), the algorithm Anki uses, decides when a card comes up again. You can change the desired retention and the number of new cards per day in the settings.
+- **Word List:** search, edit, and delete words.
+- **Backup:** the wordbook is stored on your device only and is lost if you delete the app. Save it to a file with **Settings → Wordbook → Backup** from time to time. Restore the file on another device to take your words and progress with you.
+
+*Cards are not transferred between the wordbook and Anki.*
+
 ### 🔁 Words Already in Anki
 While connected to Anki, SuguAnki looks for cards it made earlier before asking the AI, so you don't spend your quota on words you already have.
 - **Typing a word:** you are asked whether to create another card.
@@ -96,7 +108,7 @@ Each word is a note with separate fields for the word, meaning, example, and so 
 # 🇯🇵 日本語
 
 ##  SuguAnki
-Gemini APIを使用して英単語や多言語の語彙カード情報を自動生成し、Ankiへ直接登録するツールです。
+Gemini APIを使用して英単語や多言語の語彙カード情報を自動生成するツールです。作ったカードは、Ankiへ直接登録するか、SuguAnkiだけで学習できます。
 
 ### 🚀 インストール方法
 **Releases（リリース）** ページから、お使いの端末に合わせた最新のファイルをダウンロードしてください。
@@ -108,10 +120,13 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 **Androidをお使いの方:**
 - `SuguAnki-X.X.X.apk` : Android端末に直接インストールできます
 
+**iPhone・iPadをお使いの方:**
+- Safariで **https://michicom.github.io/SuguAnki/** を開き、**共有ボタン**から「**ホーム画面に追加**」を選びます。追加したアイコンから開いてください。更新は自動で反映されます。
+
 ---
 
 ### ⚙️ 使い方
-はじめて起動すると、**はじめての設定ガイド**が開きます。Ankiとの接続とGemini APIキーの取得を順に案内し、準備ができたかどうかもその場で確認します。
+はじめて起動すると、**はじめての設定ガイド**が開きます。カードの保存先（AnkiかSuguAnkiの単語帳）の選択とGemini APIキーの取得を順に案内し、準備ができたかどうかもその場で確認します。
 
 ![はじめての設定ガイド: Ankiとの接続、Gemini APIキーの登録、言語とデッキの選択](docs/setup-guide-ja.png)
 
@@ -119,7 +134,7 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 1. 言語を選んで単語を入力し、「**カードを作る**」を押します。
 2. 内容を確認して「**カードを登録する**」を押すと、Ankiに登録されます。
 
-*Windows版では、SuguAnkiを使う間はAnkiを起動したままにしてください。*
+*Windows版でAnkiに登録する場合は、SuguAnkiを使う間はAnkiを起動したままにしてください。*
 
 <details>
 <summary>ガイドを使わずに設定する場合</summary>
@@ -157,6 +172,15 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 
 *Windows版ではHEIC形式の写真を開けないため、JPEG・PNG・WebPを使ってください。*
 
+### 📖 SuguAnkiだけで学習する（Anki不要）
+SuguAnkiには単語帳があり、Ankiがなくても、カードの作成から復習までできます。Windows版とAndroid版では「**設定 → カードの保存先**」で選びます。iPhone・iPadでは、いつもこの単語帳を使います。
+- **学習:** 「**今日の学習**」からデッキを選びます。数字は、新しいカード・学習中のカード・復習の枚数です。答えを見たら、忘れていれば「**もう一度**」、わかっていれば「**正解**」を押します。もっと細かく分けたいときは、設定で3段階（「**簡単**」を追加）か4段階（「**難しい**」「**簡単**」を追加）にできます。キーボードでは、`Space`で答えを表示、もう一度`Space`で「正解」、数字で左から何番目かのボタン、`Ctrl+Z`で取り消しです。
+- **復習の時期:** Ankiと同じ[FSRS](https://github.com/open-spaced-repetition/ts-fsrs)で決めます。目標の記憶率と、1日に始める新しいカードの枚数は、設定で変えられます。
+- **単語一覧:** 単語の検索・編集・削除ができます。
+- **バックアップ:** 単語帳はお使いの端末だけに保存され、アプリを削除すると消えます。「**設定 → 単語帳 → バックアップ**」で、ときどきファイルに保存してください。別の端末で読み込むと、単語と学習の記録を引き継げます。
+
+*単語帳とAnkiの間で、カードは移動しません。*
+
 ### 🔁 登録済みの単語の確認
 Ankiに接続していれば、AIを使う前に、SuguAnkiで作ったカードが既にあるかを調べます。同じ単語に利用枠を使わずに済みます。
 - **単語を入力したとき:** もう一度カードを作るかどうかを確認します。
@@ -181,4 +205,5 @@ Ankiに接続していれば、AIを使う前に、SuguAnkiで作ったカード
 ### 📜 Credits & Licenses
 - **SuguAnki** is created by MICHICOM and released under the [MIT License](LICENSE).
 - **Capacitor**: [MIT License](https://github.com/ionic-team/capacitor/blob/main/LICENSE)
+- **ts-fsrs**: [MIT License](https://github.com/open-spaced-repetition/ts-fsrs/blob/main/LICENSE)
 - **Google Fonts (Outfit, Plus Jakarta Sans)**: SIL Open Font License

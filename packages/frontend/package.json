@@ -3,6 +3,7 @@
   "version": "1.4.0",
   "private": true,
   "dependencies": {
-    "dompurify": "^3.4.11"
+    "dompurify": "^3.4.11",
+    "ts-fsrs": "^5.4.2"
   }
 }

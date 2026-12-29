@@ -1,8 +1,8 @@
-// Setup guide: walks new users through connecting Anki and getting a Gemini API key,
+// Setup guide: walks new users through choosing where to save cards and getting a Gemini API key,
 // checking each step for real. Used by app.js.
 window.SuguAnkiSetup = (() => {
   const DONE_KEY = 'suguanki_setup_done';
-  const STEPS = ['welcome', 'anki', 'gemini', 'languages'];
+  const ALL_STEPS = ['welcome', 'install', 'anki', 'gemini', 'languages'];
   const ANKI_POLL_MS = 3000;
   // A first word to try, in the language being learned
   const EXAMPLE_WORDS = {
@@ -10,8 +10,18 @@ window.SuguAnkiSetup = (() => {
     Chinese: '朋友', Korean: '친구', Russian: 'дом', Portuguese: 'casa', Dutch: 'huis', Arabic: 'بيت', 'Auto-detect': 'Haus'
   };
 
+  // An iPhone or iPad on which the web version is open in the browser, not from the home screen
+  function shouldInstall() {
+    const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPads pretend to be Macs
+    return isIos && !navigator.standalone;
+  }
+
   function init(app) {
     const { state, t } = app;
+    // The web version always uses the wordbook
+    const isSkipped = { install: !app.isWebApp || !shouldInstall(), anki: app.isWebApp };
+    const STEPS = ALL_STEPS.filter(name => !isSkipped[name]);
     const isAndroidApp = !!app.isAndroidApp; // undefined in a browser
     const $ = id => document.getElementById(id);
     const modal = $('setup-modal');
@@ -29,6 +39,7 @@ window.SuguAnkiSetup = (() => {
     // The selects in the header hold the values; the guide shows copies of them
     const mirrors = [
       [$('setup-app-lang-select'), $('app-lang-select')],
+      [$('setup-destination-select'), $('destination-select')],
       [$('setup-source-lang-select'), $('source-lang-select')],
       [$('setup-target-lang-select'), $('target-lang-select')],
       [$('setup-deck-select'), $('deck-select')]
@@ -38,6 +49,8 @@ window.SuguAnkiSetup = (() => {
       original.dispatchEvent(new Event('change'));
     }));
 
+    $('setup-destination-select').addEventListener('change', () => poll()); // Anki may have to be waited for again
+
     function setStatus(id, type, text) {
       $(id).className = `setup-status ${type}`;
       $(id).textContent = text;
@@ -46,10 +59,12 @@ window.SuguAnkiSetup = (() => {
     function render() {
       if (!isOpen()) return;
       const index = STEPS.indexOf(step);
-      STEPS.forEach(name => $(`setup-step-${name}`).classList.toggle('hide', name !== step));
+      ALL_STEPS.forEach(name => $(`setup-step-${name}`).classList.toggle('hide', name !== step));
       $('setup-progress').textContent = t('setup_progress', { i: index + 1, n: STEPS.length });
-      modal.querySelectorAll('.setup-only-android').forEach(el => el.classList.toggle('hide', !isAndroidApp));
-      modal.querySelectorAll('.setup-only-desktop').forEach(el => el.classList.toggle('hide', isAndroidApp));
+      modal.querySelectorAll('.setup-only-android').forEach(el => el.classList.toggle('hide', !isAndroidApp || app.usesWordbook()));
+      modal.querySelectorAll('.setup-only-desktop').forEach(el => el.classList.toggle('hide', isAndroidApp || app.usesWordbook()));
+      $('setup-need-anki').classList.toggle('hide', !STEPS.includes('anki'));
+      $('setup-need-install').classList.toggle('hide', !STEPS.includes('install'));
       modal.querySelectorAll('[data-setup-image]').forEach(img => {
         const src = `setup/${state.appLang}-${img.dataset.setupImage}.png`;
         if (img.getAttribute('src') !== src) img.src = src;
@@ -72,16 +87,18 @@ window.SuguAnkiSetup = (() => {
       setStatus('setup-summary-anki', state.ankiConnected ? 'ok' : 'error', t(state.ankiConnected ? 'setup_anki_ok' : 'setup_summary_anki_missing'));
       setStatus('setup-summary-gemini', state.geminiConfigured ? 'ok' : 'error', t(state.geminiConfigured ? 'setup_key_exists' : 'setup_summary_gemini_missing'));
 
-      const isReady = { welcome: true, anki: state.ankiConnected, gemini: state.geminiConfigured, languages: true }[step];
+      const isReady = { welcome: true, install: false, anki: state.ankiConnected, gemini: state.geminiConfigured, languages: true }[step];
       const nextBtn = $('setup-next-btn');
       nextBtn.className = `btn ${isReady ? 'btn-primary' : 'btn-secondary'}`;
       if (step === 'welcome') nextBtn.textContent = t('setup_start');
       else if (step === 'languages') nextBtn.textContent = t(state.geminiConfigured ? 'setup_finish' : 'setup_close');
+      else if (step === 'install') nextBtn.textContent = t('setup_install_skip');
       else nextBtn.textContent = t(isReady ? 'setup_next' : 'setup_skip');
       $('setup-back-btn').textContent = t(index === 0 ? 'setup_later' : 'setup_back');
     }
 
     function getAnkiHint() {
+      if (app.usesWordbook()) return t('setup_summary_anki_missing');
       if (isAndroidApp) {
         if (state.ankiInstalled === false) return t('setup_ankidroid_missing');
         return t(state.ankiPermission ? 'setup_ankidroid_waiting' : 'setup_ankidroid_permission');

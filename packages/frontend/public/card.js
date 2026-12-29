@@ -316,5 +316,13 @@ ${labelCss.join('\n')}
     return { front: style + render(FRONT, fields), back: style + render(BACK, fields) };
   }
 
-  return { FIELDS, TEMPLATES, noteTypeName, getCss, toFields, preview, escapeHtml };
+  // Both sides of a card as Anki would show them. ord: index in TEMPLATES
+  function renderCard(data, ord, theme) {
+    const fields = toFields(data, { reverse: true });
+    const style = `<style>${getCss(theme)}</style>`;
+    const front = render(TEMPLATES[ord].Front, fields);
+    return { front: style + front, back: style + render(TEMPLATES[ord].Back, { ...fields, FrontSide: front }) };
+  }
+
+  return { FIELDS, TEMPLATES, noteTypeName, getCss, toFields, preview, renderCard, escapeHtml };
 })();
