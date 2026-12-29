@@ -7,7 +7,7 @@
 const CACHE = 'suguanki-__BUILD__';
 const FILES = [
   './', 'style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-  'fonts/klee-one-600.woff2',
+  'fonts/corporate-logo-500.woff2', 'fonts/corporate-logo-700.woff2',
   'purify.min.js', 'gemini.js', 'card.js', 'registered.js', 'ts-fsrs.js', 'wordbook.js', 'study.js', 'scan.js', 'setup.js', 'app.js'
 ];
 

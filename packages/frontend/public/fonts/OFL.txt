@@ -1,9 +1,11 @@
-Copyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)
+Corporate Logo ver3 (コーポレート・ロゴ ver3)
+https://logotype.jp/corporate-logo-font-dl.html
+Modified for SuguAnki: reduced to the Japanese characters and converted to WOFF2.
+
+[KANA_main] LOGOTYPE.JP
+[Source Han Sans] © 2014-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-https://scripts.sil.org/OFL
-
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

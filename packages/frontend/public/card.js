@@ -85,16 +85,16 @@ window.SuguAnkiCard = (() => {
   ];
 
   // --- Design ---
-  // "SuguAnki Japanese" is the app's font (see style.css). In Anki, the same typefaces are used
-  // if they are installed. Both only have Japanese characters.
-  const JAPANESE_FONT = [['R', '100 500'], ['B', '600 900']].map(([style, weight]) => `@font-face {
-  font-family: "SuguAnki Kyokasho";
-  src: local("UD Digi Kyokasho NP-${style}"), local("UD デジタル 教科書体 NP-${style}"), local("UDDigiKyokashoNP-${style}"), local("Klee One SemiBold"), local("KleeOne-SemiBold");
+  // "SuguAnki Japanese" is the app's font (see style.css). In Anki, the same typeface is used
+  // if it is installed. Both only have Japanese characters.
+  const JAPANESE_FONT = [['Corporate Logo Medium  ver3', 'Corporate-Logo-Medium-ver3', '100 500'], ['Corporate Logo Bold ver3', 'Corporate-Logo-Bold-ver3', '600 900']].map(([name, postScriptName, weight]) => `@font-face {
+  font-family: "SuguAnki Corporate Logo";
+  src: local("${name}"), local("${postScriptName}");
   font-weight: ${weight};
   unicode-range: U+3000-30FF, U+31F0-31FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }`).join('\n');
   const OTHER_FONTS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-  const FONTS = `"SuguAnki Japanese", "SuguAnki Kyokasho", ${OTHER_FONTS}`;
+  const FONTS = `"SuguAnki Japanese", "SuguAnki Corporate Logo", ${OTHER_FONTS}`;
 
   // sourceLang: the language of the words, see noteTypeName
   function getCss(theme, sourceLang) {

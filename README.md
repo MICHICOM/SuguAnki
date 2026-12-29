@@ -206,5 +206,5 @@ Ankiに接続していれば、AIを使う前に、SuguAnkiで作ったカード
 - **SuguAnki** is created by MICHICOM and released under the [MIT License](LICENSE).
 - **Capacitor**: [MIT License](https://github.com/ionic-team/capacitor/blob/main/LICENSE)
 - **ts-fsrs**: [MIT License](https://github.com/open-spaced-repetition/ts-fsrs/blob/main/LICENSE)
-- **Klee One**: [SIL Open Font License](packages/frontend/public/fonts/OFL.txt)
+- **Corporate Logo ver3** ([LOGOTYPE.JP](https://logotype.jp/corporate-logo-font-dl.html), based on Source Han Sans by Adobe): [SIL Open Font License](packages/frontend/public/fonts/OFL.txt)
 - **Google Fonts (Outfit, Plus Jakarta Sans)**: SIL Open Font License
