@@ -411,6 +411,15 @@
           <input type="number" id="new-per-day-input" min="0" max="9999" inputmode="numeric">
         </div>
         <div class="api-key-box" style="margin-top: 15px;">
+          <label for="rating-count-select" data-i18n="rating_count_label">答えの評価</label>
+          <select id="rating-count-select">
+            <option value="2" data-i18n="rating_count_2">2段階（標準）</option>
+            <option value="3" data-i18n="rating_count_3">3段階</option>
+            <option value="4" data-i18n="rating_count_4">4段階</option>
+          </select>
+          <p class="input-tip" data-i18n="rating_count_hint"></p>
+        </div>
+        <div class="api-key-box" style="margin-top: 15px;">
           <label for="retention-select" data-i18n="retention_label">目標の記憶率</label>
           <select id="retention-select">
             <option value="0.95">95%</option>

@@ -3,9 +3,17 @@
 window.SuguAnkiStudy = (() => {
   const RETENTION_KEY = 'suguanki_retention';
   const NEW_PER_DAY_KEY = 'suguanki_new_per_day';
+  const RATING_COUNT_KEY = 'suguanki_rating_count';
   const MAX_LISTED_WORDS = 200;
   const MAX_ANSWER_MS = 60 * 1000; // longer times mean that the user was away
   const { Rating, State } = SuguAnkiWordbook;
+  // The answer buttons for each setting. "Hard" is only among all four: it means that the
+  // word was remembered, and using it for forgotten words makes the intervals too long.
+  const RATINGS = {
+    2: [Rating.Again, Rating.Good],
+    3: [Rating.Again, Rating.Good, Rating.Easy],
+    4: [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy]
+  };
 
   function init(app) {
     const { state, t } = app;
@@ -15,6 +23,7 @@ window.SuguAnkiStudy = (() => {
     const listModal = $('word-list-modal');
     const retentionSelect = $('retention-select');
     const newPerDayInput = $('new-per-day-input');
+    const ratingCountSelect = $('rating-count-select');
 
     function element(tag, className, text) {
       const el = document.createElement(tag);
@@ -32,6 +41,10 @@ window.SuguAnkiStudy = (() => {
     retentionSelect.value = localStorage.getItem(RETENTION_KEY) || '0.9';
     if (!retentionSelect.value) retentionSelect.value = '0.9';
     retentionSelect.addEventListener('change', () => localStorage.setItem(RETENTION_KEY, retentionSelect.value));
+    const getRatings = () => RATINGS[ratingCountSelect.value];
+    const savedRatingCount = localStorage.getItem(RATING_COUNT_KEY);
+    ratingCountSelect.value = savedRatingCount in RATINGS ? savedRatingCount : '2';
+    ratingCountSelect.addEventListener('change', () => localStorage.setItem(RATING_COUNT_KEY, ratingCountSelect.value));
     newPerDayInput.value = localStorage.getItem(NEW_PER_DAY_KEY) || '20';
     newPerDayInput.addEventListener('change', () => {
       newPerDayInput.value = getNewPerDay();
@@ -211,6 +224,7 @@ window.SuguAnkiStudy = (() => {
       else $('study-card').scrollTop = 0;
       if (answered) {
         $('study-ratings').querySelectorAll('[data-rating]').forEach(button => {
+          button.classList.toggle('hide', !getRatings().includes(Number(button.dataset.rating)));
           button.querySelector('.study-interval').textContent = formatInterval(current.outcomes[button.dataset.rating]);
         });
       }
@@ -230,7 +244,7 @@ window.SuguAnkiStudy = (() => {
       app.editNote(note);
     });
 
-    // The same keys as in Anki
+    // The same keys as in Anki, except that the numbers count the buttons shown
     document.addEventListener('keydown', e => {
       if (!session) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -246,7 +260,7 @@ window.SuguAnkiStudy = (() => {
         if (!session.current) stopStudy();
         else if (session.answered) rate(Rating.Good);
         else showAnswer();
-      } else if (/^[1-4]$/.test(e.key)) rate(Number(e.key));
+      } else if (/^[1-4]$/.test(e.key) && getRatings()[e.key - 1]) rate(getRatings()[e.key - 1]);
     });
 
     // --- Word list ---
