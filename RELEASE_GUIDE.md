@@ -85,5 +85,6 @@ mainのバージョンがすでに上がっていて、そのタグがまだな�
 ### Web版（iPhone・iPad）の公開
 ステップ 4 でリリースを公開すると、`Publish Web Version` が動き、Web版（`https://michicom.github.io/SuguAnki/`）も自動で更新されます。
 * プレリリース版（`-beta.番号` など）は公開されません。
-* 手動で公開するときは、GitHubの `Actions > Publish Web Version > Run workflow` を使い、`tag` に公開したいバージョン（例: `v1.0.5`）を入れます。
+* 手動で公開するときは、GitHubの `Actions > Publish Web Version > Run workflow` を使い、`tag` に公開したいバージョン（例: `v1.0.5`）を入れます。空のまま実行すると、今のmainの内容を公開します。
+* 初めて開いた人には、紹介ページ（`landing.js`）が出ます。画面写真と、共有したときに出る画像は `packages/frontend/public/landing/` にあります。
 * フロントエンドにファイルを追加したときは、オフラインでも使えるように `packages/frontend/public/sw.js` の `FILES` にも追加してください。

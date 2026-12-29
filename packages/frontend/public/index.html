@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>SuguAnki Vocab Builder</title>
   <!-- For the web version (iPhone and iPad), see sw.js -->
+  <meta name="description" content="単語を入れるだけで、AIが意味・コアイメージ・語源・例文の入った単語カードを作ります。そのまま復習できる単語帳つき。iPhone・iPad・Android・Windowsで使えます。">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SuguAnki">
+  <meta property="og:title" content="SuguAnki - 単語を入れるだけで、覚えやすいカードに">
+  <meta property="og:description" content="AIが意味・コアイメージ・語源・例文の入った単語カードを作ります。そのまま復習できる単語帳つき。">
+  <meta property="og:url" content="https://michicom.github.io/SuguAnki/">
+  <meta property="og:image" content="https://michicom.github.io/SuguAnki/landing/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -17,6 +25,82 @@
 </head>
 <body>
   <div class="background-glow"></div>
+
+  <!-- Introduction for the first visit to the web version (landing.js) -->
+  <main id="landing" class="landing hide">
+    <div class="landing-bar">
+      <img src="icons/icon-192.png" alt="" width="36" height="36">
+      <span class="landing-name">SuguAnki</span>
+      <button type="button" id="landing-lang-btn" class="btn btn-secondary" data-i18n="landing_other_lang"></button>
+    </div>
+
+    <section class="landing-hero">
+      <div>
+        <h1 data-i18n="landing_title"></h1>
+        <p class="landing-lead" data-i18n="landing_lead"></p>
+        <div class="landing-actions">
+          <a class="btn btn-primary" data-landing-for="android windows" href="https://github.com/MICHICOM/SuguAnki/releases/latest" target="_blank" rel="noopener" id="landing-download-btn"></a>
+          <button type="button" class="btn btn-primary" data-landing-for="ios" data-landing-start="install" data-i18n="landing_start_ios"></button>
+          <button type="button" class="btn btn-primary" data-landing-for="other" data-landing-start="welcome" data-i18n="landing_start"></button>
+          <button type="button" class="btn btn-secondary" data-landing-for="android windows" data-landing-start="welcome" data-i18n="landing_start"></button>
+        </div>
+      </div>
+      <img class="landing-shot" data-landing-image="card" data-i18n-alt="landing_card_alt" width="390" height="780">
+    </section>
+
+    <section class="landing-features">
+      <img class="landing-shot" data-landing-image="scan" data-i18n-alt="landing_scan_alt" width="358" height="702">
+      <div>
+        <h2 data-i18n="landing_features_title"></h2>
+        <h3 data-i18n="landing_create_title"></h3>
+        <p data-i18n="landing_create_desc"></p>
+        <h3 data-i18n="landing_scan_title"></h3>
+        <p data-i18n="landing_scan_desc"></p>
+        <h3 data-i18n="landing_study_title"></h3>
+        <p data-i18n="landing_study_desc"></p>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="landing_devices_title"></h2>
+      <div class="landing-devices">
+        <div class="landing-device" data-landing-device="ios">
+          <h3 data-i18n="landing_ios"></h3>
+          <ol class="setup-steps">
+            <li><p data-i18n="landing_ios_1"></p></li>
+            <li><p data-i18n="setup_install_1"></p></li>
+            <li><p data-i18n="setup_install_2"></p></li>
+            <li><p data-i18n="landing_ios_4"></p></li>
+          </ol>
+          <p class="landing-note" data-i18n="landing_ios_note"></p>
+        </div>
+        <div class="landing-device" data-landing-device="android">
+          <h3>Android</h3>
+          <p data-i18n="landing_android_desc"></p>
+          <a href="https://github.com/MICHICOM/SuguAnki/releases/latest" target="_blank" rel="noopener" data-i18n="landing_download_page"></a>
+        </div>
+        <div class="landing-device" data-landing-device="windows">
+          <h3>Windows</h3>
+          <p data-i18n="landing_windows_desc"></p>
+          <a href="https://github.com/MICHICOM/SuguAnki/releases/latest" target="_blank" rel="noopener" data-i18n="landing_download_page"></a>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="landing_before_title"></h2>
+      <ul class="landing-before">
+        <li data-i18n="landing_before_key"></li>
+        <li data-i18n="landing_before_send"></li>
+        <li data-i18n="landing_before_data"></li>
+        <li data-i18n="landing_before_risk"></li>
+      </ul>
+    </section>
+
+    <footer class="landing-footer">
+      <a href="https://github.com/MICHICOM/SuguAnki" target="_blank" rel="noopener" data-i18n="landing_github"></a>
+    </footer>
+  </main>
 
   <div class="app-container">
     <header class="app-header">
@@ -764,6 +848,7 @@
   <script src="study.js"></script>
   <script src="scan.js"></script>
   <script src="setup.js"></script>
+  <script src="landing.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

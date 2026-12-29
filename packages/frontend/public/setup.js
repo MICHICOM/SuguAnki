@@ -10,12 +10,11 @@ window.SuguAnkiSetup = (() => {
     Chinese: '朋友', Korean: '친구', Russian: 'дом', Portuguese: 'casa', Dutch: 'huis', Arabic: 'بيت', 'Auto-detect': 'Haus'
   };
 
+  const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPads pretend to be Macs
+
   // An iPhone or iPad on which the web version is open in the browser, not from the home screen
-  function shouldInstall() {
-    const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
-      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPads pretend to be Macs
-    return isIos && !navigator.standalone;
-  }
+  const shouldInstall = () => isIos() && !navigator.standalone;
 
   function init(app) {
     const { state, t } = app;
@@ -208,5 +207,5 @@ window.SuguAnkiSetup = (() => {
     return { open, isOpen, isFirstRun, markDone, render };
   }
 
-  return { init };
+  return { init, isIos };
 })();
