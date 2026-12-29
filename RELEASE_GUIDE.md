@@ -80,7 +80,7 @@ git push origin v1.0.5
 ---
 
 ### Web版（iPhone・iPad）の公開
-ステップ 2 でリリースのコミットを `main` にプッシュすると、`Publish Web Version` が動き、Web版（`https://michicom.github.io/SuguAnki/`）も自動で更新されます。**Windows・Android版と違って下書きはなく、すぐに公開されます。**
+ステップ 4 でリリースを公開すると、`Publish Web Version` が動き、Web版（`https://michicom.github.io/SuguAnki/`）も自動で更新されます。
 * プレリリース版（`-beta.番号` など）は公開されません。
-* 手動で公開するときは、GitHubの `Actions > Publish Web Version > Run workflow` を使います。
+* 手動で公開するときは、GitHubの `Actions > Publish Web Version > Run workflow` を使い、`tag` に公開したいバージョン（例: `v1.0.5`）を入れます。
 * フロントエンドにファイルを追加したときは、オフラインでも使えるように `packages/frontend/public/sw.js` の `FILES` にも追加してください。

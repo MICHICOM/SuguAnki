@@ -1,26 +1,43 @@
 name: Publish Web Version
 
-# Publishes the web version (for iPhone and iPad) to GitHub Pages when a release commit made
-# by "npm run bump" reaches main. It can also be started by hand from the Actions tab.
+# Publishes the web version (for iPhone and iPad) to GitHub Pages when a release is published,
+# except for prereleases. It can also be started by hand from the Actions tab.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - package.json # contains the version
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to publish, e.g. v1.4.0 (empty for the selected branch)
+        required: false
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
+permissions: {}
 
 jobs:
-  publish:
+  # A release runs on its tag, but GitHub Pages only accepts deployments from main by default.
+  # So this starts the workflow again on main.
+  start:
+    if: github.event_name == 'release' && !github.event.release.prerelease
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start publishing
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f tag="$TAG"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+          TAG: ${{ github.event.release.tag_name }}
+
+  publish:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -28,33 +45,21 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      # Prereleases (X.Y.Z-beta.N) must not reach everyone
-      - name: Check version
-        id: version
-        run: |
-          version=$(node -p "require('./package.json').version")
-          echo "Version: $version"
-          if [[ "$version" == *-* && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       # See packages/frontend/public/sw.js
       - name: Stamp the service worker
-        if: steps.version.outputs.publish == 'true'
         run: |
-          sed -i "s/__BUILD__/$GITHUB_SHA/" packages/frontend/public/sw.js
-          grep -q "suguanki-$GITHUB_SHA" packages/frontend/public/sw.js
+          build=$(git rev-parse HEAD)
+          sed -i "s/__BUILD__/$build/" packages/frontend/public/sw.js
+          grep -q "suguanki-$build" packages/frontend/public/sw.js
 
       - name: Upload web version
-        if: steps.version.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: packages/frontend/public
 
       - name: Deploy to GitHub Pages
-        if: steps.version.outputs.publish == 'true'
         id: deployment
         uses: actions/deploy-pages@v4
