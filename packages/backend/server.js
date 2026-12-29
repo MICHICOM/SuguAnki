@@ -170,7 +170,7 @@ app.post('/api/anki/create-deck', async (req, res) => {
   }
 });
 
-// 5. Gemini: one card, and vocabulary from a photographed page
+// 5. Gemini: one card, and vocabulary from a photographed page or a pasted text
 // validate() returns the parameters for the Gemini call, or throws with a message for the client
 function geminiRoute(call, validate) {
   return async (req, res) => {
@@ -207,13 +207,18 @@ app.post('/api/generate', geminiRoute(gemini.generate, ({ word, meaning, example
 }));
 
 const MAX_SCAN_IMAGES = 5; // the whole page and its four quarters (see scan.js)
+const MAX_SCAN_TEXT = 3000; // characters (see scan.js)
 
-app.post('/api/scan', geminiRoute(gemini.scan, ({ images, kind = 'auto' }) => {
+app.post('/api/scan', geminiRoute(gemini.scan, ({ images, text, kind = 'auto' }) => {
+  if (!gemini.SCAN_KINDS.includes(kind)) throw new Error('Unknown kind of page.');
+  if (text !== undefined) {
+    if (!isNonEmptyString(text) || text.length > MAX_SCAN_TEXT) throw new Error(`A text of up to ${MAX_SCAN_TEXT} characters is required.`);
+    return { kind, text };
+  }
   const isImage = image => !!image && gemini.IMAGE_MIME_TYPES.includes(image.mimeType) && isNonEmptyString(image.data);
   if (!Array.isArray(images) || images.length === 0 || images.length > MAX_SCAN_IMAGES || !images.every(isImage)) {
     throw new Error('JPEG, PNG or WebP images are required.');
   }
-  if (!gemini.SCAN_KINDS.includes(kind)) throw new Error('Unknown kind of page.');
   return { kind, images: images.map(({ mimeType, data }) => ({ mimeType, data })) };
 }));
 

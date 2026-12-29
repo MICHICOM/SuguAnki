@@ -52,25 +52,28 @@ You can open it again with **Settings (⚙️) → Open the Setup Guide**, or by
 
 </details>
 
-### 📷 Scanning Pages
-Create cards from a photo of a vocabulary book, textbook, handout, or any text such as an article or a novel.
+### 📷 Scanning Pages and Pasting Text
+Create cards from a photo of a vocabulary book, textbook, handout, or any text such as an article or a novel. You can also paste the text itself.
 1. Set the language you are learning, then click **Scan a Page** and choose a photo (you can also paste or drop images, and pick several pages at once). On Android, tap **Take Photo** or **Choose Image**.
+   - **To use a text instead of a photo:** click **Paste Text**, paste it, and click **Read Words**. A long text is sent in parts of about 3,000 characters. If reading stops halfway, the part not read yet stays in the dialog, so you can go on from there.
 2. The AI prepares the words in three steps. If one fails or you stop it, press **Continue preparing** to go on from there.
    1. **Read:** all words on the page. In a text, there is no fixed limit; only articles, pronouns, numbers, names, and auxiliary verbs are left out.
    2. **Dictionary form:** *gave up* → *give up*, *took it off* → *take off*, with the meaning in the text. Different forms of a word are merged.
    3. **Difficulty:** a level from A1 to C2 (CEFR, estimated by the AI).
-3. Select the words you want and correct misread ones. **Difficulty** hides words below a level, **Sort by** changes the order, and **Marked only** selects words you highlighted or circled on the page. Words of a vocabulary list are selected from the start; in a text, only the marked ones are.
+3. Select the words you want and correct misread ones. **Difficulty** hides words below a level, **Sort by** changes the order, and **Marked only** selects words you highlighted or circled on the page. Words of a vocabulary list are selected from the start; in a text, only the marked ones are (none in a pasted text).
 4. Create the cards, in the order of the list. Each word is sent to Gemini as its own request, so a problem with one word doesn't affect the others. If you reach the per-minute limit, SuguAnki waits and continues by itself. The meanings and sentences on the page are used for the cards.
 5. Press **Review** to check or edit a card, or add all finished cards to Anki at once.
 
 If a page isn't read the way you want, set **What to read** to **Word list** or **Text**.
 
-*Images are sent to the Gemini API for reading. SuguAnki does not store them. HEIC photos can't be opened on Windows; use JPEG, PNG or WebP.*
+*Images and pasted texts are sent to the Gemini API for reading. SuguAnki does not store the images; of texts, it keeps only the words and their sentences in the list.*
+
+*HEIC photos can't be opened on Windows; use JPEG, PNG or WebP.*
 
 ### 🔁 Words Already in Anki
 While connected to Anki, SuguAnki looks for cards it made earlier before asking the AI, so you don't spend your quota on words you already have.
 - **Typing a word:** you are asked whether to create another card.
-- **Scanning a page:** those words are labeled **In Anki** and deselected. Select them again if you still want a new card.
+- **Scanning a page or pasting a text:** those words are labeled **In Anki** and deselected. Select them again if you still want a new card.
 
 ### 🃏 Cards in Anki
 Each word is a note with separate fields for the word, meaning, example, and so on. SuguAnki creates one note type per language (e.g. *SuguAnki English*), so you can search, edit, and style the cards in Anki as usual.
@@ -136,25 +139,28 @@ Gemini APIを使用して英単語や多言語の語彙カード情報を自動�
 
 </details>
 
-### 📷 ページのスキャン
-単語帳・教科書・プリントのほか、記事や小説などの文章の写真からもカードを作れます。
+### 📷 ページのスキャンと文章の貼り付け
+単語帳・教科書・プリントのほか、記事や小説などの文章の写真からもカードを作れます。文章をそのまま貼り付けることもできます。
 1. 学ぶ言語を選んでから「**ページをスキャン**」を押し、写真を選びます（画像の貼り付け・ドラッグや、複数ページの同時選択もできます）。Android版では「**撮影する**」または「**画像を選ぶ**」を押します。
+   - **写真の代わりに文章を使う場合:** 「**文章を貼り付け**」を押し、文章を貼り付けて「**単語を読み取る**」を押します。長い文章は約3000文字ずつに分けて送信します。途中で止まったときは、まだ読み取っていない部分が入力欄に残るので、そこから続けられます。
 2. AIが3段階で単語を準備します。途中で失敗したり中断したりしても、「**続きから準備する**」で、その段階から再開できます。
    1. **読み取り:** ページの全単語を取り出します。文章でも語数の上限はありません（冠詞・代名詞・数字・固有名詞・助動詞は除きます）。
    2. **正規化:** `gave up` → `give up`、`took it off` → `take off` のように辞書の形にそろえ、文中での意味を付けます。同じ単語の別の形は1つにまとめます。
    3. **難易度:** A1〜C2のレベルを付けます（CEFR、AIによる目安）。
-3. カードにする単語を選び、読み間違いがあれば直します。「**難しさ**」で低いレベルの単語を隠し、「**並べ替え**」で順番を変えられます。マーカーや丸を付けた単語は「**印つきだけ選択**」で選べます。単語リストの単語は最初から選択されていて、文章では印を付けた単語だけが選択されます。
+3. カードにする単語を選び、読み間違いがあれば直します。「**難しさ**」で低いレベルの単語を隠し、「**並べ替え**」で順番を変えられます。マーカーや丸を付けた単語は「**印つきだけ選択**」で選べます。単語リストの単語は最初から選択されていて、文章では印を付けた単語だけが選択されます（貼り付けた文章では、何も選択されていません）。
 4. 一覧の順番でカードを作ります。1語ずつ別々にGeminiへ依頼するので、ある単語で失敗しても、ほかのカードには影響しません。1分あたりの利用上限に達したときは、自動で待ってから続けます。ページに載っている意味や文がカードに使われます。
 5. 「**確認する**」で1枚ずつ確認・編集するか、できたカードをまとめてAnkiに登録します。
 
 思ったとおりに読み取れないときは、「**読み取る対象**」を「**単語リスト**」か「**文章**」に変えてください。
 
-*画像は読み取りのためGemini APIに送信されます。SuguAnkiには保存されません。Windows版ではHEIC形式の写真を開けないため、JPEG・PNG・WebPを使ってください。*
+*画像と貼り付けた文章は、読み取りのためGemini APIに送信されます。画像はSuguAnkiに保存されません。文章は、一覧の単語とその文だけが保存されます。*
+
+*Windows版ではHEIC形式の写真を開けないため、JPEG・PNG・WebPを使ってください。*
 
 ### 🔁 登録済みの単語の確認
 Ankiに接続していれば、AIを使う前に、SuguAnkiで作ったカードが既にあるかを調べます。同じ単語に利用枠を使わずに済みます。
 - **単語を入力したとき:** もう一度カードを作るかどうかを確認します。
-- **ページをスキャンしたとき:** 登録済みの単語に「**Ankiにあり**」と表示し、選択から外します。作り直したい場合は、選び直してください。
+- **ページをスキャンしたときや文章を貼り付けたとき:** 登録済みの単語に「**Ankiにあり**」と表示し、選択から外します。作り直したい場合は、選び直してください。
 
 ### 🃏 Ankiのカード
 単語・意味・例文などを、Ankiの別々の欄（フィールド）に保存します。言語ごとにノートタイプ（例: `SuguAnki English`）を作るので、Ankiでの検索・編集・デザイン変更も普段どおりにできます。

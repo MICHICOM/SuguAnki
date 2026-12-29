@@ -928,11 +928,14 @@ button.status-badge {
 /* Page scan */
 .scan-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .scan-actions .btn {
-  flex: 1;
+  flex: 1 1 auto;
+  padding-inline: 0.75rem;
+  white-space: nowrap;
 }
 
 .scan-actions .btn:disabled,
@@ -1091,6 +1094,20 @@ button.status-badge {
 
 .scan-item-status.error {
   color: var(--color-error);
+}
+
+.modal-content.scan-text-content {
+  max-width: 560px;
+}
+
+.scan-text-content textarea {
+  resize: vertical;
+}
+
+.scan-text-content .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
 }
 
 body.drop-target {
