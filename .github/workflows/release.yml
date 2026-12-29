@@ -1,9 +1,12 @@
 name: Release Build and Draft
 
+# Starts when a version tag is pushed. It can also be started by hand from the Actions tab:
+# it then releases the version in package.json from main, and creates the tag at the end.
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -15,6 +18,28 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Determine the version tag
+        id: version
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag=$GITHUB_REF_NAME
+          else
+            if [ "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]; then
+              echo "::error::Start this workflow on $DEFAULT_BRANCH."
+              exit 1
+            fi
+            tag=v$(node -p "require('./package.json').version")
+            existing=$(git ls-remote origin "refs/tags/$tag")
+            if [ -n "$existing" ]; then
+              echo "::error::$tag already exists. Raise the version first (npm run bump)."
+              exit 1
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -56,11 +81,23 @@ jobs:
       - name: Create GitHub Release Draft
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           files: |
             Builds/*
           draft: true
           # vX.Y.Z-beta.N tags must not reach users on the stable channel
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(steps.version.outputs.tag, '-') }}
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Last, so that a failed run can be repeated. A tag created with this token does not start
+      # the workflow again.
+      - name: Create the version tag
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
