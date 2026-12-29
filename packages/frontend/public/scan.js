@@ -240,6 +240,7 @@ window.SuguAnkiScan = (() => {
         const input = document.createElement('input');
         input.type = 'text';
         input.value = item.word;
+        input.lang = SuguAnkiCard.toLangAttribute(item.sourceLang);
         input.disabled = !!progress || !!item.pending;
         input.addEventListener('input', () => {
           item.word = input.value;
@@ -250,7 +251,9 @@ window.SuguAnkiScan = (() => {
         });
         text.append(input);
       } else {
-        text.append(element('div', 'scan-item-word', label));
+        const word = element('div', 'scan-item-word', label);
+        word.lang = SuguAnkiCard.toLangAttribute(item.sourceLang);
+        text.append(word);
       }
       const meaning = item.data ? item.data.meaning : item.meaning;
       if (meaning) text.append(element('div', 'scan-item-meaning', meaning));

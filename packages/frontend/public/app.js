@@ -1627,6 +1627,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Populate Input Fields
   function populateFieldsEditor(data) {
+    [fieldBaseForm, fieldExampleEn].forEach(field => { field.lang = SuguAnkiCard.toLangAttribute(data.sourceLang); });
     fieldBaseForm.value = data.baseForm;
     fieldPos.value = data.partOfSpeech || '';
     fieldPronunciation.value = data.pronunciation || '';
@@ -1729,7 +1730,7 @@ document.addEventListener('DOMContentLoaded', () => {
       await callAnkiConnect('createModel', {
         modelName,
         inOrderFields: SuguAnkiCard.FIELDS,
-        css: SuguAnkiCard.getCss(cardThemeSelect.value),
+        css: SuguAnkiCard.getCss(cardThemeSelect.value, sourceLang),
         isCloze: false,
         cardTemplates: SuguAnkiCard.TEMPLATES
       });
@@ -1747,11 +1748,13 @@ document.addEventListener('DOMContentLoaded', () => {
       if (usesWordbook()) return false;
       if (!state.ankiConnected || !localStorage.getItem('suguanki_card_theme_pending')) return false;
       try {
-        const css = SuguAnkiCard.getCss(cardThemeSelect.value);
         const existing = await callAnkiConnect('modelNames');
-        const ours = Array.from(sourceLangSelect.options, option => SuguAnkiCard.noteTypeName(option.value))
-          .filter(name => existing.includes(name));
-        for (const name of ours) await callAnkiConnect('updateModelStyling', { model: { name, css } });
+        const ours = Array.from(sourceLangSelect.options, option => option.value)
+          .filter(lang => existing.includes(SuguAnkiCard.noteTypeName(lang)));
+        for (const lang of ours) {
+          const css = SuguAnkiCard.getCss(cardThemeSelect.value, lang);
+          await callAnkiConnect('updateModelStyling', { model: { name: SuguAnkiCard.noteTypeName(lang), css } });
+        }
         localStorage.removeItem('suguanki_card_theme_pending');
         return ours.length > 0;
       } catch (error) {
