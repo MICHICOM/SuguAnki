@@ -15,6 +15,10 @@ GitHub Actionsでリリース署名を行うため、以下のSecretsがGitHub�
 * `ANDROID_KEY_ALIAS`: `androiddebugkey`
 * `ANDROID_KEY_PASSWORD`: `android`
 
+### Web版（iPhone・iPad）の初回設定
+
+Web版はGitHub Pagesで公開します。最初に一度だけ、GitHubリポジトリの `Settings > Pages` を開き、`Build and deployment` の `Source` で **`GitHub Actions`** を選んでください。
+
 ---
 
 ## 🚀 リリース手順
@@ -72,3 +76,11 @@ git push origin v1.0.5
    画面最下部にある **`Publish release`** ボタンをクリックします。
 
 これで新しいバージョンのリリースが正式に完了します。
+
+---
+
+### Web版（iPhone・iPad）の公開
+ステップ 2 でリリースのコミットを `main` にプッシュすると、`Publish Web Version` が動き、Web版（`https://michicom.github.io/SuguAnki/`）も自動で更新されます。**Windows・Android版と違って下書きはなく、すぐに公開されます。**
+* プレリリース版（`-beta.番号` など）は公開されません。
+* 手動で公開するときは、GitHubの `Actions > Publish Web Version > Run workflow` を使います。
+* フロントエンドにファイルを追加したときは、オフラインでも使えるように `packages/frontend/public/sw.js` の `FILES` にも追加してください。

@@ -138,10 +138,8 @@ window.SuguAnkiScan = (() => {
 
     function render() {
       panel.classList.toggle('hide', items.length === 0 && !progress);
-      if (app.isAndroidApp) {
-        $('scan-pick-label').textContent = t('scan_pick_btn');
-        $('scan-tip').textContent = t('scan_tip_android');
-      }
+      if (app.isAndroidApp) $('scan-pick-label').textContent = t('scan_pick_btn');
+      if (app.isAndroidApp || app.isWebApp) $('scan-tip').textContent = t('scan_tip_android');
 
       const scrollTop = list.scrollTop;
       list.replaceChildren(...sorted(items.filter(isVisible)).map(renderItem));

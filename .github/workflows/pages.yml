@@ -1,0 +1,60 @@
+name: Publish Web Version
+
+# Publishes the web version (for iPhone and iPad) to GitHub Pages when a release commit made
+# by "npm run bump" reaches main. It can also be started by hand from the Actions tab.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - package.json # contains the version
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Prereleases (X.Y.Z-beta.N) must not reach everyone
+      - name: Check version
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "Version: $version"
+          if [[ "$version" == *-* && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # See packages/frontend/public/sw.js
+      - name: Stamp the service worker
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          sed -i "s/__BUILD__/$GITHUB_SHA/" packages/frontend/public/sw.js
+          grep -q "suguanki-$GITHUB_SHA" packages/frontend/public/sw.js
+
+      - name: Upload web version
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: packages/frontend/public
+
+      - name: Deploy to GitHub Pages
+        if: steps.version.outputs.publish == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v4

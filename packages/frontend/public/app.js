@@ -33,6 +33,80 @@ const languageNames = {
 
 const translations = {
   ja: {
+    // A key with "_wordbook" replaces the one without it while cards go to SuguAnki's own wordbook
+    preview_placeholder_wordbook: "単語を入力して生成すると、ここにカードのプレビューが表示されます。",
+    preview_front_tag_wordbook: "表面プレビュー",
+    preview_back_tag_wordbook: "裏面プレビュー",
+    toast_anki_disconnected_wordbook: "単語帳を開けませんでした。",
+    toast_anki_error_wordbook: "単語帳のエラー: ",
+    toast_add_success_wordbook: "\"{name}\" に登録しました！",
+    card_theme_hint_wordbook: "登録済みのカードにも反映されます。",
+    scan_checking_wordbook: "登録済みか確認中...",
+    scan_registering_wordbook: "登録中... ({i}/{n})",
+    scan_in_anki_wordbook: "登録済み",
+    toast_scan_skipped_wordbook: "{n}語は登録済みのため、選択から外しました。",
+    confirm_generate_registered_wordbook: "「{word}」は登録済みです。\n意味: {meaning}\n\nもう一度カードを作りますか？",
+    confirm_add_duplicate_wordbook: "「{word}」のカードは登録済みです。もう1枚登録しますか？",
+    setup_anki_ok_wordbook: "SuguAnkiの単語帳に保存します",
+    setup_summary_anki_missing_wordbook: "単語帳を開けませんでした。プライベートブラウズを使っている場合は、通常のタブで開いてください。",
+    destination_label: "カードの保存先",
+    destination_anki: "Anki",
+    destination_wordbook: "SuguAnkiの単語帳（Anki不要）",
+    destination_hint: "SuguAnkiの単語帳を選ぶと、Ankiがなくてもカードの保存から復習までできます。復習の時期は、Ankiと同じFSRSで決めます。",
+    tab_wordbook: "単語帳",
+    wordbook_default_deck: "単語帳",
+    wordbook_title: "今日の学習",
+    wordbook_empty: "登録したカードを、ここから学習できます。",
+    wordbook_words: "{n}語",
+    wordbook_error: "単語帳のエラー: ",
+    new_per_day_label: "1日に始める新しいカード（デッキごと）",
+    retention_label: "目標の記憶率",
+    retention_default: "90%（標準）",
+    retention_hint: "復習のときに思い出せる割合の目標です。高くすると復習が増えます。次に答えたカードから反映されます。",
+    backup_title: "バックアップ",
+    backup_hint: "単語帳はこの端末だけに保存され、アプリを削除すると消えます。ときどきファイルに保存してください。別の端末で読み込むと、単語と学習の記録を引き継げます。同じ単語は新しいほうの記録が残ります。",
+    backup_save: "保存する",
+    backup_restore: "読み込む",
+    toast_backup_restored: "バックアップから{n}語を読み込みました。",
+    toast_backup_invalid: "このファイルは、SuguAnkiのバックアップではありません。",
+    study_fresh: "新しい",
+    study_learning: "学習中",
+    study_review: "復習",
+    study_show: "答えを見る",
+    study_undo: "ひとつ戻す",
+    study_edit: "カードを編集",
+    study_finish: "学習を終える",
+    study_done_title: "ここまでの学習が終わりました",
+    study_done_today: "今日の分はすべて終わりです。",
+    study_done_later: "次のカードは約{n}分後に出ます。",
+    rating_again: "もう一度",
+    rating_hard: "難しい",
+    rating_good: "正解",
+    rating_easy: "簡単",
+    interval_minutes: "{n}分",
+    interval_hours: "{n}時間",
+    interval_days: "{n}日",
+    interval_months: "{n}か月",
+    interval_years: "{n}年",
+    word_list_title: "単語一覧",
+    word_list_search: "単語や意味で検索",
+    word_list_all_decks: "すべてのデッキ",
+    word_list_count_more: "{n}語（新しい{shown}語を表示しています）",
+    word_list_due: "復習どき",
+    word_list_delete: "削除",
+    word_list_delete_deck: "このデッキを削除",
+    confirm_delete_word: "「{word}」を学習の記録ごと削除しますか？",
+    confirm_delete_deck: "デッキ「{name}」と、その中の{n}語を学習の記録ごと削除しますか？",
+    save_changes: "変更を保存する",
+    toast_changes_saved: "変更を保存しました。",
+    api_key_tip_web: "キーはこの端末のブラウザ内に保存され、Googleへの送信だけに使います。",
+    setup_welcome_title_web: "準備をしましょう",
+    setup_install_title: "ホーム画面に追加する",
+    setup_install_desc: "アプリとして使えるようになります。Safariのままだと、しばらく使わないときに単語帳が消えることがあります。",
+    setup_install_1: "Safariの共有ボタン（四角から上向きの矢印が出たマーク）を押します。",
+    setup_install_2: "「ホーム画面に追加」を選び、「追加」を押します。",
+    setup_install_3: "ホーム画面にできたSuguAnkiのアイコンから開きます。続きはそちらで設定してください。ここで設定した内容は引き継がれません。",
+    setup_install_skip: "追加せずに使う",
     app_lang_label: "システム言語",
     model_label: "AIモデル",
     get_api_key: "APIキーの取得はこちらから (Get API Key)",
@@ -176,11 +250,11 @@ const translations = {
     setup_trouble: "うまくいかないとき",
     setup_welcome_title: "2つの準備をしましょう",
     setup_welcome_desc: "このガイドの順に進めれば、カードを作れるようになります。準備ができたかどうかは、その場で確認します。",
-    setup_need_anki: "Ankiとつなぐ",
-    setup_need_anki_desc: "作ったカードを保存して、復習するアプリです。",
+    setup_need_anki: "カードの保存先を選ぶ",
+    setup_need_anki_desc: "作ったカードを保存して、復習する場所です。Ankiか、SuguAnkiの単語帳を選びます。",
     setup_need_gemini: "Gemini APIキーを登録する",
     setup_need_gemini_desc: "AIでカードの内容を作るための、あなた専用の鍵です。Googleアカウントで取得します。",
-    setup_anki_title: "Ankiとつなぐ",
+    setup_anki_title: "カードの保存先を選ぶ",
     setup_anki_1: "Ankiをインストールして、起動します。インストール済みなら、起動するだけで大丈夫です。",
     setup_anki_1_link: "Ankiのサイトを開く",
     setup_anki_2: "Ankiの上のメニューから「ツール」→「アドオン」を開きます。",
@@ -243,6 +317,82 @@ const translations = {
     android_permission_denied: "AnkiDroidへのデータベースアクセス権限がありません。設定から許可してください。"
   },
   en: {
+    preview_placeholder_wordbook: "Generate a card to see the preview here.",
+    preview_front_tag_wordbook: "Front Preview",
+    preview_back_tag_wordbook: "Back Preview",
+    toast_anki_disconnected_wordbook: "The wordbook could not be opened.",
+    toast_anki_error_wordbook: "Wordbook error: ",
+    toast_add_success_wordbook: "Added to \"{name}\"!",
+    card_theme_hint_wordbook: "Changes also apply to the cards you already added.",
+    scan_checking_wordbook: "Checking which words you already have...",
+    scan_registering_wordbook: "Adding... ({i}/{n})",
+    scan_register_wordbook: "Add {n} finished card(s)",
+    scan_clear_confirm_wordbook: "{n} card(s) have not been added yet. Clear the list?",
+    scan_in_anki_wordbook: "Added before",
+    toast_scan_skipped_wordbook: "You already have {n} word(s). They were deselected.",
+    toast_scan_generated_wordbook: "{n} card(s) are ready. Review and add them.",
+    confirm_generate_registered_wordbook: "You already have \"{word}\".\nMeaning: {meaning}\n\nCreate another card?",
+    confirm_add_duplicate_wordbook: "You already have a card for \"{word}\". Add another one?",
+    setup_anki_ok_wordbook: "Cards are saved in SuguAnki's wordbook",
+    setup_summary_anki_missing_wordbook: "The wordbook could not be opened. If you are browsing privately, use a normal tab.",
+    destination_label: "Save cards to",
+    destination_anki: "Anki",
+    destination_wordbook: "SuguAnki's wordbook (no Anki needed)",
+    destination_hint: "With SuguAnki's wordbook, you can save and review cards without Anki. Reviews are scheduled with FSRS, as in Anki.",
+    tab_wordbook: "Wordbook",
+    wordbook_default_deck: "Vocabulary",
+    wordbook_title: "Study Today",
+    wordbook_empty: "Study the cards you add from here.",
+    wordbook_words: "{n} word(s)",
+    wordbook_error: "Wordbook error: ",
+    new_per_day_label: "New cards per day (for each deck)",
+    retention_label: "Desired retention",
+    retention_default: "90% (default)",
+    retention_hint: "How many cards you want to remember when they come up for review. A higher value means more reviews. Applies to each card from your next answer.",
+    backup_title: "Backup",
+    backup_hint: "The wordbook is stored on this device only and is lost if you delete the app. Save it to a file from time to time. Restore the file on another device to take your words and progress with you. If a word is in both, the more recent progress is kept.",
+    backup_save: "Save",
+    backup_restore: "Restore",
+    toast_backup_restored: "Restored {n} word(s) from the backup.",
+    toast_backup_invalid: "This file is not a SuguAnki backup.",
+    study_fresh: "New",
+    study_learning: "Learning",
+    study_review: "Review",
+    study_show: "Show Answer",
+    study_undo: "Undo",
+    study_edit: "Edit card",
+    study_finish: "Finish",
+    study_done_title: "You're done for now",
+    study_done_today: "Nothing is left for today.",
+    study_done_later: "The next card comes up in about {n} min.",
+    rating_again: "Again",
+    rating_hard: "Hard",
+    rating_good: "Good",
+    rating_easy: "Easy",
+    interval_minutes: "{n} min",
+    interval_hours: "{n} h",
+    interval_days: "{n} d",
+    interval_months: "{n} mo",
+    interval_years: "{n} y",
+    word_list_title: "Word List",
+    word_list_search: "Search words and meanings",
+    word_list_all_decks: "All decks",
+    word_list_count_more: "{n} words (showing the newest {shown})",
+    word_list_due: "Due",
+    word_list_delete: "Delete",
+    word_list_delete_deck: "Delete this deck",
+    confirm_delete_word: "Delete \"{word}\" and its progress?",
+    confirm_delete_deck: "Delete the deck \"{name}\" with {n} word(s) and their progress?",
+    save_changes: "Save Changes",
+    toast_changes_saved: "Changes saved.",
+    api_key_tip_web: "The key is stored in the browser on this device and only sent to Google.",
+    setup_welcome_title_web: "Let's get set up",
+    setup_install_title: "Add to the Home Screen",
+    setup_install_desc: "This turns SuguAnki into an app. In Safari itself, your wordbook may be deleted if you don't use it for a while.",
+    setup_install_1: "Tap Safari's Share button (a square with an arrow pointing up).",
+    setup_install_2: "Choose \"Add to Home Screen\", then tap \"Add\".",
+    setup_install_3: "Open SuguAnki from its new icon and continue the setup there. Settings you make here are not carried over.",
+    setup_install_skip: "Use without adding",
     app_lang_label: "System Language",
     model_label: "AI Model",
     get_api_key: "Get API Key Here",
@@ -386,11 +536,11 @@ const translations = {
     setup_trouble: "If it doesn't work",
     setup_welcome_title: "Two things to set up",
     setup_welcome_desc: "Follow this guide and you'll be ready to create cards. Each step is checked as you go.",
-    setup_need_anki: "Connect Anki",
-    setup_need_anki_desc: "The app that stores your cards and lets you review them.",
+    setup_need_anki: "Choose where to save cards",
+    setup_need_anki_desc: "Where your cards are stored and reviewed: Anki, or SuguAnki's own wordbook.",
     setup_need_gemini: "Add a Gemini API key",
     setup_need_gemini_desc: "Your personal key for creating card content with AI. You get it with a Google account.",
-    setup_anki_title: "Connect Anki",
+    setup_anki_title: "Choose where to save cards",
     setup_anki_1: "Install Anki and start it. If you already have it, just start it.",
     setup_anki_1_link: "Open the Anki website",
     setup_anki_2: "In Anki's menu bar, open Tools → Add-ons.",
@@ -482,7 +632,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Application State
   const state = {
-    ankiConnected: false,
+    ankiConnected: false, // or SuguAnki's own wordbook is ready, if cards are saved there
     geminiConfigured: false,
     decks: [],
     currentData: null, // Holds the generated/modified word details
@@ -493,12 +643,27 @@ document.addEventListener('DOMContentLoaded', () => {
     ankiError: null, // Why Anki is not connected
     ankiInstalled: undefined, // Android: whether AnkiDroid is installed
     ankiPermission: false, // Android: whether access to AnkiDroid is allowed
+    editing: null, // { id, data }: a word from the wordbook that is open in the field editor
+    studyUi: null, // Wordbook screens (study.js)
     recentCards: JSON.parse(localStorage.getItem('suguanki_recent') || '[]'),
     appLang: localStorage.getItem('suguanki_app_lang') || 'ja',
   };
 
   // Native platform detection
   const isAndroidApp = window.Capacitor && window.Capacitor.isNativePlatform();
+  // The desktop app has a local backend. Without one, this is the web version (iPhone, iPad).
+  const isWebApp = !isAndroidApp && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const hasBackend = !isAndroidApp && !isWebApp;
+
+  // Where cards are saved: in Anki or in SuguAnki's own wordbook (wordbook.js).
+  // A website can't reach Anki.
+  const DESTINATION_KEY = 'suguanki_destination';
+  const usesWordbook = () => isWebApp || localStorage.getItem(DESTINATION_KEY) === 'wordbook';
+
+  // The text for the current destination, see "_wordbook" in the translations
+  function getText(key, lang = state.appLang) {
+    return (usesWordbook() && translations[lang][`${key}_wordbook`]) || translations[lang][key];
+  }
 
   const { escapeHtml } = SuguAnkiCard;
 
@@ -517,6 +682,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const appThemeSelect = document.getElementById('app-theme-select');
   const cardThemeSelect = document.getElementById('card-theme-select');
   const reverseCardsCb = document.getElementById('reverse-cards-cb');
+  const destinationSelect = document.getElementById('destination-select');
   const allowPrereleaseCb = document.getElementById('allow-prerelease-cb');
   
   const vocabForm = document.getElementById('vocab-form');
@@ -754,20 +920,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // Update all static texts with data-i18n attributes
     document.querySelectorAll('[data-i18n]').forEach(el => {
       const key = el.getAttribute('data-i18n');
-      if (translations[lang] && translations[lang][key]) {
+      const text = getText(key, lang);
+      if (text) {
         // If it's the tip, we might want to preserve <code> tags, so use innerHTML
         if (key === 'api_key_tip' || key === 'edit_tip' || key === 'new_deck_desc') {
-          el.innerHTML = translations[lang][key];
+          el.innerHTML = text;
         } else {
-          el.textContent = translations[lang][key];
+          el.textContent = text;
         }
       }
     });
 
-    // Android keeps the key in app storage, not in a .env file
-    if (isAndroidApp) {
-      document.querySelector('[data-i18n="api_key_tip"]').textContent = translations[lang].api_key_tip_android;
+    // Without the backend, the key is not kept in a .env file
+    if (!hasBackend) {
+      document.querySelector('[data-i18n="api_key_tip"]').textContent = translations[lang][isAndroidApp ? 'api_key_tip_android' : 'api_key_tip_web'];
     }
+    if (isWebApp) document.querySelector('[data-i18n="setup_welcome_title"]').textContent = translations[lang].setup_welcome_title_web;
 
     // Update placeholders and tooltips
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
@@ -816,8 +984,10 @@ document.addEventListener('DOMContentLoaded', () => {
     updateAnkiStatusUI(state.ankiConnected);
     updateGeminiStatusUI(state.geminiConfigured);
     renderRecentCards();
+    renderRegisterButton();
     if (state.scanUi) state.scanUi.render();
     if (state.setupUi) state.setupUi.render();
+    if (state.studyUi) state.studyUi.render();
   }
 
   appLangSelect.addEventListener('change', () => {
@@ -895,8 +1065,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // The fields ({ name: HTML }) of each note matching a search in Anki's browser syntax
-  async function searchNotes(query) {
+  // The fields ({ name: HTML }) of each note matching a search (see find in registered.js)
+  async function searchNotes(query, wordPattern) {
+    if (usesWordbook()) {
+      return (await SuguAnkiWordbook.getNotes()).map(note => SuguAnkiCard.toFields(note.data)).filter(fields => wordPattern.test(fields.Word));
+    }
     const result = await callAnkiConnect('findNotes', { query });
     if (isAndroidApp || result.length === 0) return result;
     const notes = await callAnkiConnect('notesInfo', { notes: result });
@@ -928,8 +1101,8 @@ document.addEventListener('DOMContentLoaded', () => {
   async function runSystemStatusCheck(silent, askPermission) {
     try {
       // 1. Check Gemini config
-      if (isAndroidApp) {
-        // Android: Check localStorage
+      if (!hasBackend) {
+        // Android and web: Check localStorage
         const savedApiKey = localStorage.getItem('suguanki_gemini_api_key');
         state.geminiConfigured = !!savedApiKey;
       } else {
@@ -946,7 +1119,7 @@ document.addEventListener('DOMContentLoaded', () => {
       updateGeminiStatusUI(state.geminiConfigured);
 
       // 2. Request Android permission if native app
-      if (isAndroidApp) {
+      if (isAndroidApp && !usesWordbook()) {
         const plugins = window.Capacitor.Plugins;
         if (!plugins || !plugins.AnkiDroid) {
           throw new Error(translations[state.appLang].android_plugin_missing);
@@ -964,7 +1137,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // 3. Check Anki connectivity
-      const decks = await callAnkiConnect('deckNames');
+      const decks = usesWordbook() ? await getWordbookDecks() : await callAnkiConnect('deckNames');
       state.ankiConnected = true;
       state.ankiError = null;
       state.decks = decks;
@@ -978,14 +1151,40 @@ document.addEventListener('DOMContentLoaded', () => {
       updateAnkiStatusUI(false, error.message);
       disableAnkiControls();
       if (!silent) {
-        showToast(translations[state.appLang].toast_anki_error + error.message, 'error');
+        showToast(getText('toast_anki_error') + error.message, 'error');
       }
     }
   }
 
+  // There is always a deck to add cards to
+  async function getWordbookDecks() {
+    const decks = await SuguAnkiWordbook.getDecks();
+    if (decks.length > 0) return decks;
+    const name = translations[state.appLang].wordbook_default_deck;
+    await SuguAnkiWordbook.createDeck(name);
+    return [name];
+  }
+
+  // --- Destination of new cards ---
+  function renderDestination() {
+    destinationSelect.value = usesWordbook() ? 'wordbook' : 'anki';
+    document.getElementById('wordbook-settings-tab-btn').classList.toggle('hide', !usesWordbook());
+  }
+
+  destinationSelect.addEventListener('change', async () => {
+    localStorage.setItem(DESTINATION_KEY, destinationSelect.value);
+    state.ankiConnected = false;
+    if (state.editing) clearCard(); // can't be saved to Anki
+    renderDestination();
+    applyLanguage(state.appLang);
+    await statusCheckPromise; // was about the previous destination
+    await checkSystemStatus({ silent: true });
+    state.setupUi.render();
+  });
+
   // Throws if Gemini doesn't accept the key
   async function checkGeminiKey(key) {
-    if (isAndroidApp) {
+    if (!hasBackend) {
       await SuguAnkiGemini.checkKey({ apiKey: key, model: modelSelect.value });
       return;
     }
@@ -998,8 +1197,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function saveGeminiKey(key) {
-    if (isAndroidApp) {
-      // Android: Save to localStorage
+    if (!hasBackend) {
+      // Android and web: Save to localStorage
       localStorage.setItem('suguanki_gemini_api_key', key);
     } else {
       // Windows: Save via backend
@@ -1079,7 +1278,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Create New Deck Modal events
   newDeckBtn.addEventListener('click', () => {
     if (!state.ankiConnected) {
-      showToast(translations[state.appLang].toast_anki_disconnected, 'error');
+      showToast(getText('toast_anki_disconnected'), 'error');
       return;
     }
     deckModal.classList.remove('hide');
@@ -1100,7 +1299,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     modalCreateBtn.disabled = true;
     try {
-      await callAnkiConnect('createDeck', { deck: deckName });
+      if (usesWordbook()) await SuguAnkiWordbook.createDeck(deckName);
+      else await callAnkiConnect('createDeck', { deck: deckName });
       showToast(translations[state.appLang].toast_deck_created.replace('{name}', deckName), 'success');
       
       // Refresh decks list (createDeck also succeeds for an existing deck)
@@ -1240,7 +1440,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Translated text with {name} placeholders filled in
   function t(key, vars = {}) {
-    return translations[state.appLang][key].replace(/\{(\w+)\}/g, (match, name) => (name in vars ? vars[name] : match));
+    return getText(key).replace(/\{(\w+)\}/g, (match, name) => (name in vars ? vars[name] : match));
   }
 
   function getCustomFieldsList(sourceLang) {
@@ -1249,11 +1449,11 @@ document.addEventListener('DOMContentLoaded', () => {
     return value.split(',').map(s => s.trim()).filter(s => s);
   }
 
-  // Calls Gemini directly on Android, or through the local backend on desktop.
+  // Calls Gemini through the local backend on desktop, or directly on Android and the web.
   // action: 'generate' | 'scan' (same names as in gemini.js)
   async function callGemini(action, params) {
     const request = { model: modelSelect.value, ...params };
-    if (isAndroidApp) {
+    if (!hasBackend) {
       const apiKey = localStorage.getItem('suguanki_gemini_api_key');
       if (!apiKey) throw new Error("API Key is missing from localStorage");
       return SuguAnkiGemini[action]({ apiKey, ...request });
@@ -1343,16 +1543,36 @@ document.addEventListener('DOMContentLoaded', () => {
     state.currentData = data;
     populateFieldsEditor(data);
     updatePreview(data);
+    renderRegisterButton();
     previewPlaceholder.classList.add('hide');
     previewContent.classList.remove('hide');
     state.scanUi.render(); // highlights the opened card
     scrollToPreview();
   }
 
+  // Opens a word from the wordbook in the field editor
+  function editNote(note) {
+    if (state.generating || state.registering) return;
+    state.editing = { id: note.id, data: structuredClone(note.data) };
+    showCard(state.editing.data);
+    document.querySelector('.tab-btn[data-tab="fields-view"]').click();
+    previewContent.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function isEditing() {
+    return !!state.editing && state.editing.data === state.currentData;
+  }
+
+  function renderRegisterButton() {
+    addToAnkiBtn.querySelector('span').textContent = t(isEditing() ? 'save_changes' : 'register_btn');
+  }
+
   function clearCard() {
+    state.editing = null;
     previewPlaceholder.classList.remove('hide');
     previewContent.classList.add('hide');
     state.currentData = null;
+    renderRegisterButton();
   }
 
   // In the single-column layout the preview can end up below the visible area
@@ -1438,7 +1658,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Returns the selected deck, or null after telling the user what is missing
   function getTargetDeck() {
     if (!state.ankiConnected) {
-      showToast(translations[state.appLang].toast_anki_disconnected, 'error');
+      showToast(getText('toast_anki_disconnected'), 'error');
       return null;
     }
     if (!deckSelect.value) {
@@ -1480,6 +1700,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let designUpdate = Promise.resolve();
   function applyCardDesign() {
     designUpdate = designUpdate.then(async () => {
+      // The wordbook always shows cards in the current design
+      if (usesWordbook()) return false;
       if (!state.ankiConnected || !localStorage.getItem('suguanki_card_theme_pending')) return false;
       try {
         const css = SuguAnkiCard.getCss(cardThemeSelect.value);
@@ -1497,7 +1719,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return designUpdate;
   }
 
-  // Add one card to Anki and to the recent list.
+  // Add one card to Anki or the wordbook, and to the recent list.
   // Fails with a duplicate error if the card exists, unless data.allowDuplicate is set.
   async function registerCard(data, deckName) {
     const { baseForm, meaning, sourceLang } = data;
@@ -1507,6 +1729,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (cards.some(card => card.word === baseForm.trim() && card.article === (data.article || '').trim())) {
         throw new Error('duplicate');
       }
+    }
+
+    if (usesWordbook()) {
+      await SuguAnkiWordbook.addNote({ deck: deckName, data, reverse: reverseCardsCb.checked });
+      saveToRecent(baseForm, meaning, deckName);
+      return { cardGenerated: true };
     }
 
     const res = await callAnkiConnect('addNote', {
@@ -1523,9 +1751,27 @@ document.addEventListener('DOMContentLoaded', () => {
     return { cardGenerated: !(res && res.cardsGenerated === 0) };
   }
 
-  // Register to Anki
+  async function saveEditedNote() {
+    const { id, data } = state.editing;
+    setRegistering(true);
+    try {
+      await SuguAnkiWordbook.updateNote(id, data);
+      showToast(t('toast_changes_saved'), 'success');
+      if (state.currentData === data) clearCard();
+    } catch (error) {
+      showToast(t('wordbook_error') + error.message, 'error');
+    } finally {
+      setRegistering(false);
+    }
+  }
+
+  // Register to Anki or the wordbook
   addToAnkiBtn.addEventListener('click', async () => {
     if (!state.currentData || state.generating) return;
+    if (isEditing()) {
+      saveEditedNote();
+      return;
+    }
     const deckName = getTargetDeck();
     if (!deckName) return;
 
@@ -1543,7 +1789,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const { cardGenerated } = result;
       if (cardGenerated) {
-        showToast(translations[state.appLang].toast_add_success.replace('{name}', deckName), 'success');
+        showToast(t('toast_add_success', { name: deckName }), 'success');
       } else {
         showToast(translations[state.appLang].toast_no_cards_generated, 'error');
       }
@@ -1590,6 +1836,7 @@ document.addEventListener('DOMContentLoaded', () => {
       textNode.textContent = `${translations[state.appLang].status_disconnected}`;
       ankiStatusBadge.title = details || translations[state.appLang].status_disconnected_desc;
     }
+    ankiStatusBadge.classList.toggle('hide', usesWordbook());
   }
 
   function updateGeminiStatusUI(configured) {
@@ -1822,6 +2069,7 @@ document.addEventListener('DOMContentLoaded', () => {
   state.scanUi = SuguAnkiScan.init({
     state,
     isAndroidApp,
+    isWebApp,
     t,
     getSourceLang: () => sourceLangSelect.value,
     getTargetLang: () => targetLangSelect.value,
@@ -1839,10 +2087,24 @@ document.addEventListener('DOMContentLoaded', () => {
     setRegistering
   });
 
+  // Screens of SuguAnki's own wordbook
+  state.studyUi = SuguAnkiStudy.init({
+    state,
+    isAndroidApp,
+    t,
+    usesWordbook,
+    getCardTheme: () => cardThemeSelect.value,
+    showToast,
+    editNote,
+    reloadDecks: () => checkSystemStatus({ silent: true })
+  });
+
   // Setup guide
   state.setupUi = SuguAnkiSetup.init({
     state,
     isAndroidApp,
+    isWebApp,
+    usesWordbook,
     t,
     checkSystemStatus,
     checkGeminiKey,
@@ -1855,6 +2117,15 @@ document.addEventListener('DOMContentLoaded', () => {
       generateBtn.scrollIntoView({ block: 'center' });
     }
   });
+
+  renderDestination();
+  if (isWebApp) {
+    document.getElementById('destination-setting').classList.add('hide');
+    document.getElementById('prerelease-setting').classList.add('hide'); // always the released version
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(error => console.warn('Offline use is not available:', error));
+    }
+  }
 
   // First start: open the setup guide unless an older version is already set up
   async function checkStatusOnStart() {

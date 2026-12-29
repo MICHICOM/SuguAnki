@@ -57,8 +57,9 @@ window.SuguAnkiRegistered = (() => {
   // cards made up to v1.2.0, which had the HTML of the whole card in their fields.
   // One expression for all words makes Anki read its notes only once, so the number of
   // words hardly matters. Matches are verified in parseNote.
+  const toCombinedPattern = words => `(?:${words.map(toPattern).join('|')})`;
   function searchQuery(words) {
-    const pattern = `(?:${words.map(toPattern).join('|')})`;
+    const pattern = toCombinedPattern(words);
     return `(note:SuguAnki* "Word:re:^${pattern}$") OR "re:anki-word-text\\">${pattern}</span>"`;
   }
 
@@ -82,7 +83,9 @@ window.SuguAnkiRegistered = (() => {
   const isKnown = language => language && language !== 'Auto-detect';
   const isSameLanguage = (a, b) => !isKnown(a) || !isKnown(b) || a === b;
 
-  // searchNotes(query) resolves to the fields of each matching note.
+  // searchNotes(query, wordPattern) resolves to the fields of each matching note.
+  // wordPattern: the same search as a regular expression for the field "Word", for SuguAnki's
+  // own wordbook.
   // Resolves to a Map from each registered word to its cards: [{ word, article, meaning }]
   async function find(searchNotes, words, sourceLang) {
     const found = new Map();
@@ -90,7 +93,8 @@ window.SuguAnkiRegistered = (() => {
     if (wanted.size === 0) return found;
 
     const cardsByWord = new Map();
-    (await searchNotes(searchQuery([...wanted]))).map(parseNote).filter(card => card.word && isSameLanguage(card.language, sourceLang)).forEach(card => {
+    const wordPattern = new RegExp(`^${toCombinedPattern([...wanted])}$`, 'i');
+    (await searchNotes(searchQuery([...wanted]), wordPattern)).map(parseNote).filter(card => card.word && isSameLanguage(card.language, sourceLang)).forEach(card => {
       const key = normalize(card.word);
       cardsByWord.set(key, [...(cardsByWord.get(key) || []), card]);
     });

@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>SuguAnki Vocab Builder</title>
+  <!-- For the web version (iPhone and iPad), see sw.js -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="SuguAnki">
+  <meta name="theme-color" content="#2f2f31">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Plus+Jakarta+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
@@ -231,6 +237,16 @@
         </section>
       </div>
 
+      <!-- Right Column: Decks of SuguAnki's own wordbook (study.js) -->
+      <section id="wordbook-panel" class="panel wordbook-panel hide">
+        <div class="scan-header">
+          <h3 data-i18n="wordbook_title">今日の学習</h3>
+          <button type="button" id="word-list-btn" class="scan-link-btn" data-i18n="word_list_title">単語一覧</button>
+        </div>
+        <div id="wordbook-decks" class="wordbook-decks"></div>
+        <p id="wordbook-empty" class="empty-state hide" data-i18n="wordbook_empty"></p>
+      </section>
+
       <!-- Right Column: Input -->
       <section class="panel input-panel">
         <div class="panel-section">
@@ -351,6 +367,7 @@
       <!-- TABS HEADER -->
       <div class="settings-tabs preview-tabs" style="margin-bottom: 5px;">
         <button class="settings-tab-btn tab-btn active" data-tab="tab-general" data-i18n="tab_general">一般</button>
+        <button class="settings-tab-btn tab-btn" data-tab="tab-wordbook" id="wordbook-settings-tab-btn" data-i18n="tab_wordbook">単語帳</button>
         <button class="settings-tab-btn tab-btn" data-tab="tab-lang" data-i18n="tab_env">環境設定</button>
         <button class="settings-tab-btn tab-btn" data-tab="tab-ext" data-i18n="tab_ext">拡張機能</button>
       </div>
@@ -358,6 +375,14 @@
       <!-- TAB CONTENT: GENERAL (formerly API) -->
       <div id="tab-general" class="settings-tab-content">
         <button type="button" id="open-setup-btn" class="btn btn-secondary btn-block" style="margin-bottom: 15px;" data-i18n="setup_open">はじめての設定ガイドを開く</button>
+        <div id="destination-setting" class="api-key-box" style="margin-bottom: 15px;">
+          <label for="destination-select" data-i18n="destination_label">カードの保存先</label>
+          <select id="destination-select" style="margin-top: 5px; width: 100%;">
+            <option value="anki" data-i18n="destination_anki">Anki</option>
+            <option value="wordbook" data-i18n="destination_wordbook">SuguAnkiの単語帳</option>
+          </select>
+          <p class="input-tip" data-i18n="destination_hint"></p>
+        </div>
         <div class="api-key-box">
           <div style="display: flex; justify-content: space-between; align-items: baseline;">
             <label for="gemini-key-input" style="margin-bottom: 8px;">Gemini API Key</label>
@@ -376,6 +401,33 @@
             <option value="gemini-3.5-flash-lite" data-i18n="model_35_lite">Gemini 3.5 Flash-Lite (推奨・1日500回)</option>
             <option value="gemini-3.8-flash" data-i18n="model_38_flash">Gemini 3.8 Flash (最新・高精度・1日20回)</option>
           </select>
+        </div>
+      </div>
+
+      <!-- TAB CONTENT: SUGUANKI'S OWN WORDBOOK (study.js) -->
+      <div id="tab-wordbook" class="settings-tab-content hide">
+        <div class="api-key-box">
+          <label for="new-per-day-input" data-i18n="new_per_day_label">1日に始める新しいカード（デッキごと）</label>
+          <input type="number" id="new-per-day-input" min="0" max="9999" inputmode="numeric">
+        </div>
+        <div class="api-key-box" style="margin-top: 15px;">
+          <label for="retention-select" data-i18n="retention_label">目標の記憶率</label>
+          <select id="retention-select">
+            <option value="0.95">95%</option>
+            <option value="0.9" data-i18n="retention_default">90%（標準）</option>
+            <option value="0.85">85%</option>
+            <option value="0.8">80%</option>
+          </select>
+          <p class="input-tip" data-i18n="retention_hint"></p>
+        </div>
+        <div class="api-key-box" style="margin-top: 20px; border-top: 1px solid var(--panel-border); padding-top: 15px;">
+          <label data-i18n="backup_title">バックアップ</label>
+          <p class="input-tip" data-i18n="backup_hint"></p>
+          <div class="scan-actions" style="margin-top: 10px;">
+            <button type="button" id="backup-save-btn" class="btn btn-secondary" data-i18n="backup_save">保存する</button>
+            <button type="button" id="backup-restore-btn" class="btn btn-secondary" data-i18n="backup_restore">読み込む</button>
+          </div>
+          <input type="file" id="backup-file-input" accept=".json,application/json" hidden>
         </div>
       </div>
 
@@ -418,7 +470,7 @@
           </div>
         </div>
 
-        <div class="api-key-box" style="margin-top: 15px;">
+        <div id="prerelease-setting" class="api-key-box" style="margin-top: 15px;">
           <div class="form-group checkbox-group" style="display: flex; align-items: center; gap: 12px; margin-top: 5px;">
             <label class="toggle-switch">
               <input type="checkbox" id="allow-prerelease-cb">
@@ -481,15 +533,30 @@
           <h4 data-i18n="setup_welcome_title">2つの準備をしましょう</h4>
           <p data-i18n="setup_welcome_desc"></p>
           <ol class="setup-overview">
-            <li><strong data-i18n="setup_need_anki"></strong><span data-i18n="setup_need_anki_desc"></span></li>
+            <li id="setup-need-anki"><strong data-i18n="setup_need_anki"></strong><span data-i18n="setup_need_anki_desc"></span></li>
+            <li id="setup-need-install"><strong data-i18n="setup_install_title"></strong><span data-i18n="setup_install_desc"></span></li>
             <li><strong data-i18n="setup_need_gemini"></strong><span data-i18n="setup_need_gemini_desc"></span></li>
           </ol>
           <label for="setup-app-lang-select">表示言語 / Display language</label>
           <select id="setup-app-lang-select"></select>
         </div>
 
+        <!-- Web version on an iPhone or iPad only -->
+        <div id="setup-step-install" class="hide">
+          <h4 data-i18n="setup_install_title">ホーム画面に追加する</h4>
+          <p data-i18n="setup_install_desc"></p>
+          <ol class="setup-steps">
+            <li><p data-i18n="setup_install_1"></p></li>
+            <li><p data-i18n="setup_install_2"></p></li>
+            <li><p data-i18n="setup_install_3"></p></li>
+          </ol>
+        </div>
+
         <div id="setup-step-anki" class="hide">
-          <h4 data-i18n="setup_anki_title">Ankiとつなぐ</h4>
+          <h4 data-i18n="setup_anki_title">カードの保存先を選ぶ</h4>
+          <label for="setup-destination-select" data-i18n="destination_label">カードの保存先</label>
+          <select id="setup-destination-select"></select>
+          <p class="input-tip" data-i18n="destination_hint"></p>
           <ol class="setup-steps setup-only-desktop">
             <li>
               <p data-i18n="setup_anki_1"></p>
@@ -572,6 +639,59 @@
     </div>
   </div>
 
+  <!-- Review session of SuguAnki's own wordbook (study.js) -->
+  <div id="study-modal" class="modal-overlay study-screen hide" role="dialog" aria-modal="true" aria-labelledby="study-deck">
+    <div class="study-header">
+      <button type="button" id="study-close-btn" class="btn btn-icon-only" data-i18n-title="study_finish">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+      <span id="study-deck" class="study-deck"></span>
+      <span id="study-counts" class="study-counts"></span>
+      <button type="button" id="study-undo-btn" class="btn btn-icon-only" data-i18n-title="study_undo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"></polyline><path d="M4 9h10a6 6 0 010 12h-3"></path></svg>
+      </button>
+      <button type="button" id="study-edit-btn" class="btn btn-icon-only" data-i18n-title="study_edit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"></path></svg>
+      </button>
+    </div>
+    <div id="study-card" class="study-card"></div>
+    <div id="study-done" class="study-done hide">
+      <h3 data-i18n="study_done_title">ここまでの学習が終わりました</h3>
+      <p id="study-done-detail"></p>
+      <button type="button" id="study-done-btn" class="btn btn-primary" data-i18n="study_finish">学習を終える</button>
+    </div>
+    <div class="study-footer">
+      <button type="button" id="study-show-btn" class="btn btn-primary btn-block" data-i18n="study_show">答えを見る</button>
+      <div id="study-ratings" class="study-ratings hide">
+        <button type="button" data-rating="1"><span data-i18n="rating_again">もう一度</span><span class="study-interval"></span></button>
+        <button type="button" data-rating="2"><span data-i18n="rating_hard">難しい</span><span class="study-interval"></span></button>
+        <button type="button" data-rating="3"><span data-i18n="rating_good">正解</span><span class="study-interval"></span></button>
+        <button type="button" data-rating="4"><span data-i18n="rating_easy">簡単</span><span class="study-interval"></span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Words in SuguAnki's own wordbook (study.js) -->
+  <div id="word-list-modal" class="modal-overlay hide">
+    <div class="modal-content word-list-content" role="dialog" aria-modal="true" aria-labelledby="word-list-title">
+      <div class="setup-header">
+        <h3 id="word-list-title" data-i18n="word_list_title">単語一覧</h3>
+        <button type="button" id="word-list-close-btn" class="btn btn-icon-only" data-i18n-title="setup_close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="word-list-filters">
+        <input type="text" id="word-list-search" placeholder="単語や意味で検索" data-i18n-placeholder="word_list_search" autocomplete="off">
+        <select id="word-list-deck" data-i18n-title="deck_label"></select>
+      </div>
+      <div class="scan-header">
+        <span id="word-list-count" class="scan-item-status"></span>
+        <button type="button" id="word-list-delete-deck-btn" class="scan-link-btn hide" data-i18n="word_list_delete_deck">このデッキを削除</button>
+      </div>
+      <div id="word-list-items" class="word-list-items"></div>
+    </div>
+  </div>
+
   <!-- Licenses Modal -->
   <div id="licenses-modal" class="modal-overlay hide" style="z-index: 120;">
     <div class="modal-content" style="max-width: 500px; max-height: 80vh; overflow-y: auto;">
@@ -590,6 +710,7 @@
         <h4 style="margin-top: 15px;">Third-Party Licenses</h4>
         <ul style="margin-left: 20px; margin-top: 5px;">
           <li><strong>Capacitor:</strong> MIT License</li>
+          <li><strong>ts-fsrs (Open Spaced Repetition):</strong> MIT License</li>
           <li><strong>Google Fonts (Outfit, Plus Jakarta Sans):</strong> SIL Open Font License</li>
         </ul>
         <p style="margin-top: 15px;"><a href="https://github.com/MICHICOM/SuguAnki" target="_blank" style="color: var(--accent-primary); text-decoration: none;">GitHub Repository</a></p>
@@ -606,6 +727,9 @@
   <script src="gemini.js"></script>
   <script src="card.js"></script>
   <script src="registered.js"></script>
+  <script src="ts-fsrs.js"></script>
+  <script src="wordbook.js"></script>
+  <script src="study.js"></script>
   <script src="scan.js"></script>
   <script src="setup.js"></script>
   <script src="app.js"></script>

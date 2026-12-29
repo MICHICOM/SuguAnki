@@ -290,6 +290,15 @@ html, body {
   width: 100%;
 }
 
+.app-grid.with-wordbook {
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-areas:
+    "preview wordbook"
+    "preview input"
+    "preview scan"
+    "preview recent";
+}
+
 .preview-column {
   grid-area: preview;
   display: flex;
@@ -305,6 +314,11 @@ html, body {
 
 .recent-panel {
   grid-area: recent;
+}
+
+.wordbook-panel {
+  grid-area: wordbook;
+  gap: 0.75rem;
 }
 
 .scan-panel {
@@ -323,6 +337,16 @@ html, body {
       "preview"
       "recent";
     gap: 1rem;
+  }
+
+  .app-grid.with-wordbook {
+    grid-template-rows: none;
+    grid-template-areas:
+      "wordbook"
+      "input"
+      "scan"
+      "preview"
+      "recent";
   }
 }
 
@@ -437,6 +461,7 @@ label {
 
 input[type="text"],
 input[type="password"],
+input[type="number"],
 textarea,
 select {
   width: 100%;
@@ -1093,6 +1118,231 @@ button.status-badge {
   color: var(--color-error);
 }
 
+.settings-tabs .tab-btn {
+  padding: 0.5rem 0.1rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* SuguAnki's own wordbook */
+.wordbook-panel .empty-state {
+  padding: 0.5rem 0;
+}
+
+.wordbook-decks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.wordbook-deck {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  background: rgba(127, 127, 127, 0.08);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wordbook-deck:hover {
+  border-color: var(--accent-primary);
+}
+
+.wordbook-deck-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wordbook-deck-size {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.study-count {
+  min-width: 1.75rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.study-count.fresh { color: var(--accent-primary); }
+.study-count.learning { color: var(--color-error); }
+.study-count.review { color: var(--color-success); }
+.study-count.none { color: var(--text-muted); font-weight: 400; }
+
+.modal-overlay.study-screen {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  padding-top: calc(0.75rem + env(safe-area-inset-top));
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--bg-primary);
+}
+
+.study-screen > * {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.study-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.study-header .btn-icon-only {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.study-header .btn-icon-only:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.study-deck {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.study-counts {
+  display: flex;
+  gap: 0.25rem;
+  margin-right: 0.25rem;
+}
+
+.study-card {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.study-card hr {
+  margin: 0.75rem auto;
+  max-width: 550px;
+  border: none;
+  border-top: 1px solid var(--panel-border);
+}
+
+.study-done {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.study-ratings {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.study-ratings button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 56px;
+  padding: 0.5rem 0.25rem;
+  background: rgba(127, 127, 127, 0.12);
+  border: 1px solid var(--panel-border);
+  border-bottom: 3px solid var(--rating-color);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation; /* no zoom on quick taps */
+}
+
+.study-ratings [data-rating="1"] { --rating-color: var(--color-error); }
+.study-ratings [data-rating="2"] { --rating-color: var(--color-warning); }
+.study-ratings [data-rating="3"] { --rating-color: var(--color-success); }
+.study-ratings [data-rating="4"] { --rating-color: var(--accent-primary); }
+
+.study-interval {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.modal-content.word-list-content {
+  max-width: 560px;
+  height: 90vh;
+  height: 90dvh;
+  gap: 0.75rem;
+  overflow: hidden;
+}
+
+.word-list-filters {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.word-list-filters > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.word-list-items {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  overflow-y: auto;
+}
+
+.word-list-word {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* iOS zooms into the page when a field with smaller text gets the focus */
+@supports (-webkit-touch-callout: none) {
+  input[type="text"],
+  input[type="password"],
+  input[type="number"],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 body.drop-target {
   outline: 3px dashed var(--accent-primary);
   outline-offset: -6px;
@@ -1329,6 +1579,7 @@ body.drop-target {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh; /* without the toolbars of a mobile browser */
   background: rgba(0,0,0,0.65);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -1348,6 +1599,7 @@ body.drop-target {
   max-width: 400px;
   width: 90%;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
   box-shadow: 0 10px 40px rgba(0,0,0,0.4);
   display: flex;
