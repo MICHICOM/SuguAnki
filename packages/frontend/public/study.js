@@ -307,7 +307,9 @@ window.SuguAnkiStudy = (() => {
       const text = element('button', 'word-list-word');
       text.type = 'button';
       text.title = t('study_edit');
-      text.append(element('div', 'scan-item-word', label), element('div', 'scan-item-meaning', data.meaning));
+      const word = element('div', 'scan-item-word', label);
+      word.lang = SuguAnkiCard.toLangAttribute(data.sourceLang);
+      text.append(word, element('div', 'scan-item-meaning', data.meaning));
       text.addEventListener('click', () => {
         listModal.classList.add('hide');
         app.editNote(note);

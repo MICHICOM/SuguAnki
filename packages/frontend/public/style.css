@@ -1,3 +1,21 @@
+/* Japanese text: Corporate Logo (fonts/OFL.txt), reduced to the Japanese characters.
+   The fonts for Latin letters stay as they are. In Anki, see JAPANESE_FONT in card.js. */
+@font-face {
+  font-family: 'SuguAnki Japanese';
+  src: url('fonts/corporate-logo-500.woff2') format('woff2');
+  font-weight: 100 500;
+  font-display: swap;
+  unicode-range: U+3000-30FF, U+31F0-31FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+
+@font-face {
+  font-family: 'SuguAnki Japanese';
+  src: url('fonts/corporate-logo-700.woff2') format('woff2');
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+3000-30FF, U+31F0-31FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+
 :root, [data-theme="default"] {
   --bg-primary: #2f2f31;
   --panel-bg: #3a3a3c;
@@ -95,7 +113,7 @@
 }
 
 html, body {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'SuguAnki Japanese', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   min-height: 100vh;
@@ -153,7 +171,7 @@ html, body {
 }
 
 .logo-area h1 {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'SuguAnki Japanese', 'Outfit', sans-serif;
   font-weight: 800;
   font-size: 1.5rem;
   letter-spacing: -0.5px;
@@ -168,6 +186,40 @@ html, body {
   display: flex;
   align-items: center;
   gap: 1rem;
+}
+
+.destination-toggle {
+  display: flex;
+  flex-shrink: 0;
+  padding: 3px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.destination-toggle button {
+  min-height: 30px;
+  padding: 0 0.7rem;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.destination-toggle button[aria-pressed="true"] {
+  background: var(--accent-primary);
+  color: var(--btn-text-color);
+}
+
+.destination-toggle button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .lang-selectors-column {
@@ -365,7 +417,7 @@ html, body {
 }
 
 .panel h2 {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'SuguAnki Japanese', 'Outfit', sans-serif;
   font-size: 1.25rem;
   font-weight: 600;
   display: flex;
@@ -1482,7 +1534,7 @@ body.drop-target {
 }
 
 .front-display-word {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'SuguAnki Japanese', 'Outfit', sans-serif;
   font-size: 2.2rem;
   font-weight: 800;
   text-align: center;
@@ -1520,7 +1572,7 @@ body.drop-target {
 
 /* Card HTML inside Anki */
 .anki-card-container {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: 'SuguAnki Japanese', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   text-align: left;
   max-width: 550px;
   margin: 0 auto;
@@ -1534,7 +1586,7 @@ body.drop-target {
 }
 
 .anki-word-header {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'SuguAnki Japanese', 'Outfit', sans-serif;
   font-size: 1.6rem;
   font-weight: 800;
   margin-top: 0;
@@ -1632,7 +1684,7 @@ body.drop-target {
 }
 
 .modal-content h3 {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'SuguAnki Japanese', 'Outfit', sans-serif;
   font-size: 1.2rem;
 }
 
@@ -1706,7 +1758,7 @@ body.drop-target {
 }
 
 /* The header controls don't fit next to the logo (includes the default desktop window) */
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .app-header {
     flex-direction: column;
     align-items: flex-start;
@@ -1816,4 +1868,9 @@ body.drop-target {
 .toggle-switch input:checked + .slider:before {
   transform: translateX(20px);
   background-color: #ffffff;
+}
+
+/* Japanese fonts lack many simplified characters, and a word must not mix two typefaces */
+:lang(zh) {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }

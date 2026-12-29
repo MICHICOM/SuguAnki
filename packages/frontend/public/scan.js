@@ -180,6 +180,7 @@ window.SuguAnkiScan = (() => {
       $('scan-stop-btn').classList.toggle('hide', !progress || !progress.canStop || stopRequested);
 
       const busy = !!progress;
+      app.renderDestination();
       [cameraInput, fileInput, kindSelect, $('scan-camera-btn'), $('scan-pick-btn'), $('scan-text-btn'), $('scan-clear-btn')].forEach(el => { el.disabled = busy; });
 
       const selectable = items.filter(item => !isFinished(item) && !item.pending);
@@ -239,6 +240,7 @@ window.SuguAnkiScan = (() => {
         const input = document.createElement('input');
         input.type = 'text';
         input.value = item.word;
+        input.lang = SuguAnkiCard.toLangAttribute(item.sourceLang);
         input.disabled = !!progress || !!item.pending;
         input.addEventListener('input', () => {
           item.word = input.value;
@@ -249,7 +251,9 @@ window.SuguAnkiScan = (() => {
         });
         text.append(input);
       } else {
-        text.append(element('div', 'scan-item-word', label));
+        const word = element('div', 'scan-item-word', label);
+        word.lang = SuguAnkiCard.toLangAttribute(item.sourceLang);
+        text.append(word);
       }
       const meaning = item.data ? item.data.meaning : item.meaning;
       if (meaning) text.append(element('div', 'scan-item-meaning', meaning));
@@ -661,6 +665,17 @@ window.SuguAnkiScan = (() => {
       return true;
     }
 
+    // Called when cards are saved elsewhere from now on (Anki or the wordbook):
+    // the words have to be looked up there again
+    function forgetRegistered() {
+      items.forEach(item => {
+        item.lookedUp = item.inAnki = false;
+        if (item.data) item.data.allowDuplicate = false;
+        if (item.status === 'duplicate') item.status = 'done';
+      });
+      update();
+    }
+
     // --- Events ---
     kindSelect.value = localStorage.getItem(KIND_KEY) || 'auto';
     kindSelect.addEventListener('change', () => localStorage.setItem(KIND_KEY, kindSelect.value));
@@ -752,7 +767,7 @@ window.SuguAnkiScan = (() => {
     });
 
     render();
-    return { render, markAdded };
+    return { render, markAdded, forgetRegistered, isBusy: () => !!progress };
   }
 
   return { init };

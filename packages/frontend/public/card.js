@@ -32,6 +32,9 @@ window.SuguAnkiCard = (() => {
     Arabic: { meaning: "المعنى", coreImage: "الصورة الأساسية", etymology: "أصل الكلمة", example: "مثال", inflectionTable: "جدول التصريف" }
   };
 
+  // For text whose font depends on its language, see ":lang" in style.css
+  const toLangAttribute = language => (language === 'Chinese' ? 'zh' : '');
+
   // --- Templates (Anki syntax) ---
   const WORD = `{{#Article}}<span class="anki-article gender-{{Gender}}">{{Article}}</span>{{/Article}}
   <span class="anki-word-text">{{Word}}</span>`;
@@ -82,7 +85,19 @@ window.SuguAnkiCard = (() => {
   ];
 
   // --- Design ---
-  function getCss(theme) {
+  // "SuguAnki Japanese" is the app's font (see style.css). In Anki, the same typeface is used
+  // if it is installed. Both only have Japanese characters.
+  const JAPANESE_FONT = [['Corporate Logo Medium  ver3', 'Corporate-Logo-Medium-ver3', '100 500'], ['Corporate Logo Bold ver3', 'Corporate-Logo-Bold-ver3', '600 900']].map(([name, postScriptName, weight]) => `@font-face {
+  font-family: "SuguAnki Corporate Logo";
+  src: local("${name}"), local("${postScriptName}");
+  font-weight: ${weight};
+  unicode-range: U+3000-30FF, U+31F0-31FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}`).join('\n');
+  const OTHER_FONTS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  const FONTS = `"SuguAnki Japanese", "SuguAnki Corporate Logo", ${OTHER_FONTS}`;
+
+  // sourceLang: the language of the words, see noteTypeName
+  function getCss(theme, sourceLang) {
     let bgCol, txtCol, borderCol, accent1, bgAcc1, accent2, bgAcc2, accent3, bgAcc3, accent4, bgAcc4, labelCol;
 
     if (theme === 'modern-light') {
@@ -116,7 +131,13 @@ window.SuguAnkiCard = (() => {
     const labelCss = Object.entries(LABELS).flatMap(([lang, labels]) => Object.entries(labels).map(([name, text]) =>
       `${lang === 'English' ? '' : `[data-lang="${lang}"] `}.label-${name}::before { content: "${text}"; }`));
 
-    return `.card {
+    // Japanese fonts lack many simplified Chinese characters
+    const wordFonts = { Chinese: OTHER_FONTS, Japanese: FONTS }[sourceLang];
+    const chineseCss = `[data-lang="Chinese"] { font-family: ${OTHER_FONTS}; }${wordFonts ? `
+.anki-word-text, .example-en { font-family: ${wordFonts}; }` : ''}`;
+
+    return `${JAPANESE_FONT}
+.card {
   font-family: arial;
   font-size: 20px;
   text-align: center;
@@ -126,7 +147,7 @@ window.SuguAnkiCard = (() => {
   box-sizing: border-box;
 }
 .anki-front-container {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: ${FONTS};
   text-align: center !important;
   font-size: 2.2rem;
   font-weight: 800;
@@ -139,7 +160,7 @@ window.SuguAnkiCard = (() => {
   border: 1px solid ${borderCol};
 }
 .anki-card-container {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: ${FONTS};
   text-align: left !important;
   max-width: 550px;
   margin: 10px auto;
@@ -257,6 +278,7 @@ window.SuguAnkiCard = (() => {
 .anki-front-container.anki-reverse {
   font-size: 1.5rem;
 }
+${chineseCss}
 ${labelCss.join('\n')}
 `;
   }
@@ -312,17 +334,17 @@ ${labelCss.join('\n')}
 
   function preview(data, theme) {
     const fields = toFields(data);
-    const style = `<style>${getCss(theme)}</style>`;
+    const style = `<style>${getCss(theme, data.sourceLang)}</style>`;
     return { front: style + render(FRONT, fields), back: style + render(BACK, fields) };
   }
 
   // Both sides of a card as Anki would show them. ord: index in TEMPLATES
   function renderCard(data, ord, theme) {
     const fields = toFields(data, { reverse: true });
-    const style = `<style>${getCss(theme)}</style>`;
+    const style = `<style>${getCss(theme, data.sourceLang)}</style>`;
     const front = render(TEMPLATES[ord].Front, fields);
     return { front: style + front, back: style + render(TEMPLATES[ord].Back, { ...fields, FrontSide: front }) };
   }
 
-  return { FIELDS, TEMPLATES, noteTypeName, getCss, toFields, preview, renderCard, escapeHtml };
+  return { FIELDS, TEMPLATES, noteTypeName, toLangAttribute, getCss, toFields, preview, renderCard, escapeHtml };
 })();
